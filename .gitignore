@@ -1,0 +1,15 @@
+# Project report (keep local)
+*.docx
+~$*
+
+# OS files
+.DS_Store
+
+# Secrets and dependencies (for later)
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+dist/
+build/

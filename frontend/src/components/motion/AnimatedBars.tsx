@@ -6,17 +6,19 @@ import { animate } from 'animejs';
 export default function AnimatedBars({
   values,
   labels,
+  highlightIndex,
+  height = 'h-24',
   className,
-  barClassName,
-  wrapperClassName = 'flex h-full flex-1 flex-col items-center justify-end gap-1.5',
 }: {
   values: number[];
   labels?: string[];
+  highlightIndex?: number;
+  height?: string;
   className?: string;
-  barClassName: string;
-  wrapperClassName?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const max = Math.max(...values, 1);
+  const peak = highlightIndex ?? values.indexOf(Math.max(...values));
 
   useEffect(() => {
     const el = containerRef.current;
@@ -25,7 +27,7 @@ export default function AnimatedBars({
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       bars.forEach((bar, i) => {
-        bar.style.height = `${values[i]}%`;
+        bar.style.height = `${(values[i] / max) * 100}%`;
       });
       return;
     }
@@ -39,9 +41,9 @@ export default function AnimatedBars({
         if (!entry.isIntersecting) return;
         bars.forEach((bar, i) => {
           animate(bar, {
-            height: ['0%', `${values[i]}%`],
-            duration: 800,
-            delay: i * 70,
+            height: ['0%', `${(values[i] / max) * 100}%`],
+            duration: 750,
+            delay: i * 65,
             ease: 'outQuad',
           });
         });
@@ -51,16 +53,39 @@ export default function AnimatedBars({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [values]);
+  }, [values, max]);
 
   return (
-    <div ref={containerRef} className={className}>
-      {values.map((_, i) => (
-        <div key={i} className={wrapperClassName}>
-          <div data-bar className={barClassName} />
-          {labels && <span className="text-[10px] text-[#A1A1A6]">{labels[i]}</span>}
+    <div className={className}>
+      <div className="flex gap-2">
+        {values.map((v, i) => (
+          <div key={i} className="flex-1 text-center text-[11px] font-semibold text-brand-600">
+            {i === peak ? v : ' '}
+          </div>
+        ))}
+      </div>
+      <div
+        ref={containerRef}
+        className={`mt-1 flex ${height} items-end gap-2 border-b border-black/[0.06]`}
+      >
+        {values.map((_, i) => (
+          <div key={i} className="flex h-full flex-1 flex-col justify-end">
+            <div
+              data-bar
+              className={`w-full rounded-t-[3px] ${i === peak ? 'bg-brand-500' : 'bg-brand-500/15'}`}
+            />
+          </div>
+        ))}
+      </div>
+      {labels && (
+        <div className="mt-2 flex gap-2">
+          {labels.map((l, i) => (
+            <span key={i} className="flex-1 text-center text-[10px] text-ink-faint">
+              {l}
+            </span>
+          ))}
         </div>
-      ))}
+      )}
     </div>
   );
 }

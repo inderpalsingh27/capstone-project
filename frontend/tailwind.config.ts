@@ -5,8 +5,8 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-roboto)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        display: ['var(--font-raleway)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-quicksand)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['var(--font-quicksand)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
         ink: {
@@ -23,6 +23,15 @@ const config: Config = {
           600: '#246B4E',
           900: '#0E2A1C',
         },
+      },
+      keyframes: {
+        'mic-ripple': {
+          '0%': { transform: 'scale(1)', opacity: '0.5' },
+          '100%': { transform: 'scale(1.7)', opacity: '0' },
+        },
+      },
+      animation: {
+        'mic-ripple': 'mic-ripple 1.8s ease-out infinite',
       },
     },
   },

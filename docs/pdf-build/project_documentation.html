@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Welfare Monitor · Project Documentation</title>
+<link rel="stylesheet" href="theme.css">
+</head><body>
+<section class="cover">
+  <div class="brand"><span class="logomark"><svg viewBox="0 0 24 24" fill="none"><path d="M2 13h3l1.8-4.5L9.5 16l2.3-9L13.5 13H22" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>Welfare Monitor</span></div>
+  <div class="eyebrow">Project Documentation</div>
+  <h1>AI-Based Predictive Personnel Stress &amp; Welfare Monitoring System</h1>
+  <div class="subtitle">A voluntary, privacy-first wellbeing check-in platform for uniformed-force personnel, with aggregated insights for welfare teams.</div>
+  <dl class="meta"><dt>Project type</dt><dd>Academic Capstone Project, 2026</dd><dt>Product name</dt><dd>Welfare Monitor</dd><dt>Domain</dt><dd>Health-tech / HR-tech / Welfare analytics for uniformed forces</dd><dt>Live prototype</dt><dd><a href="https://welfare-monitor-capstone.surge.sh">welfare-monitor-capstone.surge.sh</a></dd><dt>Team / Guide</dt><dd><em>(fill in names, roll numbers, guide name)</em></dd><dt>Version of this document</dt><dd>1.0 (11 Dec 2026)</dd></dl>
+</section>
+<main>
+<h2 id="table-of-contents">Table of Contents</h2>
+<p><strong>Part A: Non-Technical (for anyone to understand)</strong></p>
+<ol type="1">
+<li>Project in one line</li>
+<li>The problem</li>
+<li>The solution</li>
+<li>Who uses it (users / roles)</li>
+<li>How the app works: a user's journey</li>
+<li>What makes it different</li>
+<li>Ethics, privacy and limits</li>
+</ol>
+<p><strong>Part B: Technical</strong></p>
+<ol start="8" type="1">
+<li>Technology stack</li>
+<li>System architecture</li>
+<li>Folder structure</li>
+<li>Frontend: screens and components</li>
+<li>Core logic: the wellbeing score and the analysis</li>
+<li>Voice-note feature</li>
+<li>Backend: API design</li>
+<li>Database design</li>
+<li>AI (Gemini) integration design</li>
+<li>Security design</li>
+<li>Deployment</li>
+<li>How to run the project</li>
+<li>Current implementation status (honest)</li>
+<li>Testing</li>
+<li>Future scope / roadmap</li>
+</ol>
+<p><strong>Part C: Presentation Guide (Hinglish)</strong></p>
+<ol start="23" type="1">
+<li>Sir ke saamne kaise present karein: slide-by-slide flow</li>
+<li>Live demo script</li>
+<li>Viva questions and answers</li>
+</ol>
+<hr />
+<h1 id="part-a-non-technical">PART A: NON-TECHNICAL</h1>
+<h2 id="1-project-in-one-line">1. Project in one line</h2>
+<p>A website where personnel (soldiers, police, paramilitary, any
+uniformed-force staff) can voluntarily record how they feel every day,
+see their own wellbeing trend, and get gentle non-clinical suggestions;
+while welfare officers see only <strong>group-level, anonymised</strong>
+patterns, so they can start support programs early.</p>
+<h2 id="2-the-problem">2. The problem</h2>
+<ul>
+<li>People in uniformed forces work long, irregular shifts under high
+pressure.</li>
+<li>Stress, poor sleep, fatigue and low mood <strong>build up
+slowly</strong> and usually go unnoticed until they become serious
+(burnout, health issues, conflicts, absenteeism).</li>
+<li>Existing processes are <strong>reactive</strong>: action is taken
+only after something goes wrong.</li>
+<li>Personnel often hesitate to talk about stress because of stigma or
+fear that it will affect their career.</li>
+<li>Welfare teams have <strong>no data</strong> on which units are under
+strain, so welfare programs are planned blindly.</li>
+</ul>
+<h2 id="3-the-solution">3. The solution</h2>
+<p>Welfare Monitor provides two things:</p>
+<ol type="1">
+<li><strong>For the individual:</strong> a private, 2-minute daily
+"check-in" (9 simple 1–5 questions + an optional voice note). The system
+converts the answers into a <strong>Wellbeing Score (0–100)</strong>,
+shows trends over time, and gives a plain-language observation such as
+"your sleep reading stands out today; an earlier night may help". It is
+<strong>never a diagnosis</strong>.</li>
+<li><strong>For the welfare team:</strong> an admin dashboard showing
+<strong>only aggregated</strong> data (organisation-wide trend,
+unit-level pattern flags such as "Unit 7 Night Ops: sleep below baseline
+for 2 weeks"). Groups smaller than a minimum size (8 people) are hidden
+so nobody can be identified. Admins can then launch <strong>welfare
+initiatives</strong> (workshops, peer support circles, workload reviews)
+and export summary reports.</li>
+</ol>
+<p>So the system moves welfare from <strong>reactive → proactive /
+predictive</strong>.</p>
+<h2 id="4-who-uses-it">4. Who uses it</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Who</th>
+<th>What they can do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Personnel</strong></td>
+<td>Any staff member</td>
+<td>Log in with consent, do daily check-in, record voice note, view own
+dashboard and history, read AI observation, (planned) chat with AI
+assistant, view resources</td>
+</tr>
+<tr>
+<td><strong>Welfare Administrator</strong></td>
+<td>Welfare officer / HR / counsellor</td>
+<td>View aggregated dashboard, view non-clinical pattern flags per unit,
+manage welfare initiatives (draft → active → completed), generate
+summary reports</td>
+</tr>
+<tr>
+<td><strong>System (AI)</strong></td>
+<td>Google Gemini (planned)</td>
+<td>Produce non-clinical observations and assistant replies within
+strict guardrails</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-how-the-app-works-a-users-journey">5. How the app works: a
+user's journey</h2>
+<p><strong>Personnel flow</strong></p>
+<ol type="1">
+<li>Opens the website → <strong>Login screen</strong>: enters name,
+chooses role "Personnel", ticks the <strong>consent</strong> box
+("participation is voluntary").</li>
+<li>Lands on <strong>Dashboard</strong>: greeting, big <strong>Wellbeing
+Ring</strong> (today's score), stat tiles for each metric,
+<strong>Wellbeing Trend chart</strong>, <strong>Check-in consistency
+heatmap</strong> (like GitHub's contribution graph), list of recent
+check-ins.</li>
+<li>Clicks <strong>Check-in</strong> → answers 9 questions one by one
+(Stress, Sleep, Fatigue, Mood, Energy, Workload, Focus, Social
+connection, Physical tension), each on a 1–5 scale.
+<ul>
+<li>If an answer looks concerning (e.g. stress 4 or 5), a
+<strong>follow-up</strong> appears: "What's contributing?" with chips
+(Workload, Sleep, Personal, Health, Team, Other) and an optional
+note.</li>
+</ul></li>
+<li><strong>Voice note step (optional):</strong> records a short clip
+with the microphone; the system analyses <strong>tone only</strong>
+(calm / tense / tired / upbeat), never the words.</li>
+<li><strong>Review step:</strong> sees all answers before
+submitting.</li>
+<li><strong>Result:</strong> gets an AI-style observation with tags,
+then returns to the dashboard where the new entry is added to the
+trend.</li>
+</ol>
+<p><strong>Admin flow</strong></p>
+<ol type="1">
+<li>Logs in as "Welfare Administrator".</li>
+<li><strong>Overview:</strong> participating personnel count,
+organisation wellbeing score, minimum group size, org-wide trend (7 or
+14 weeks), and <strong>pattern flags</strong> per unit.</li>
+<li><strong>Initiatives:</strong> list of welfare programs; click the
+status badge to move it Draft → Active → Completed.</li>
+<li><strong>Reports:</strong> select sections (trend, flags, initiative
+summary) → "Generate summary report".</li>
+</ol>
+<h2 id="6-what-makes-it-different">6. What makes it different</h2>
+<ul>
+<li><strong>Voluntary and personal-first:</strong> the individual
+benefits first (own insight), not the organisation.</li>
+<li><strong>Privacy by design:</strong> admins never see individual
+scores; only groups ≥ 8 people.</li>
+<li><strong>Non-clinical AI with guardrails:</strong> AI observations
+are suggestions, never diagnosis, never used for
+promotion/discipline.</li>
+<li><strong>Multimodal input:</strong> numeric self-report + contextual
+reasons + voice tone.</li>
+<li><strong>Predictive trend view:</strong> daily data → trend lines →
+early flags before a crisis.</li>
+<li><strong>Modern, calm UI:</strong> mobile-friendly, animated but
+respects "reduced motion" accessibility setting.</li>
+</ul>
+<h2 id="7-ethics-privacy-and-limits">7. Ethics, privacy and limits</h2>
+<ul>
+<li>This is an <strong>academic prototype</strong> using
+<strong>synthetic (generated) data</strong>, not a medical device or
+surveillance tool.</li>
+<li>Output is <strong>never</strong> a medical/psychological
+diagnosis.</li>
+<li>Output is <strong>never</strong> used for promotion, discipline,
+recruitment, security clearance or fitness-for-duty decisions.</li>
+<li>Minimal personal data is sent to the AI provider.</li>
+<li>Serious safety concerns are directed to a human / emergency
+support.</li>
+</ul>
+<hr />
+<h1 id="part-b-technical">PART B: TECHNICAL</h1>
+<h2 id="8-technology-stack">8. Technology stack</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Technology</th>
+<th>Why chosen</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frontend framework</td>
+<td><strong>Next.js 15 (App Router) + React 18</strong></td>
+<td>Component-based UI, fast, can export static site</td>
+</tr>
+<tr>
+<td>Language</td>
+<td><strong>TypeScript</strong></td>
+<td>Type safety, fewer bugs</td>
+</tr>
+<tr>
+<td>Styling</td>
+<td><strong>Tailwind CSS 3</strong></td>
+<td>Utility classes, consistent design, responsive</td>
+</tr>
+<tr>
+<td>Animation</td>
+<td><strong>anime.js v5</strong></td>
+<td>Lightweight, smooth micro-animations</td>
+</tr>
+<tr>
+<td>Font</td>
+<td>Quicksand (Google Fonts via <code>next/font</code>)</td>
+<td>Soft, friendly look for a wellbeing app</td>
+</tr>
+<tr>
+<td>Charts</td>
+<td>Custom SVG components (TrendArea, Sparkline, WellbeingRing, Heatmap,
+AnimatedBars)</td>
+<td>No heavy chart library, full design control</td>
+</tr>
+<tr>
+<td>Backend</td>
+<td><strong>Node.js + Express 4</strong></td>
+<td>Simple REST API, JavaScript across the stack</td>
+</tr>
+<tr>
+<td>Backend middleware</td>
+<td>helmet (security headers), cors, morgan (logging), express.json</td>
+<td>Standard security/observability</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td><strong>JWT (jsonwebtoken)</strong> / Supabase Auth</td>
+<td>Stateless tokens, role claims</td>
+</tr>
+<tr>
+<td>Database</td>
+<td><strong>PostgreSQL / Supabase</strong> (<code>pg</code> driver)</td>
+<td>Relational data, strong consistency, row-level security</td>
+</tr>
+<tr>
+<td>AI</td>
+<td><strong>Google Gemini API</strong></td>
+<td>LLM for non-clinical observations and assistant</td>
+</tr>
+<tr>
+<td>Voice capture</td>
+<td>Browser <strong>MediaRecorder API</strong></td>
+<td>Records audio in the browser, no plugin</td>
+</tr>
+<tr>
+<td>Testing</td>
+<td>Jest + Supertest</td>
+<td>Unit and API tests</td>
+</tr>
+<tr>
+<td>Deployment</td>
+<td>Static export → <strong>Surge.sh</strong> (prototype); planned
+Vercel + managed DB</td>
+<td>Free, quick hosting</td>
+</tr>
+<tr>
+<td>Dev tools</td>
+<td>ESLint, nodemon, Git/GitHub</td>
+<td>Code quality, auto-reload, versioning</td>
+</tr>
+</tbody>
+</table>
+<h2 id="9-system-architecture">9. System architecture</h2>
+<p>Three-tier architecture: <strong>Presentation (Next.js) → Application
+(Express REST API) → Data (PostgreSQL)</strong>, plus an external
+<strong>AI service (Gemini)</strong>.</p>
+<pre class="wide"><code>┌────────────────────────────── PRESENTATION LAYER (Next.js) ──────────────────────────────┐
+│ Login │ Dashboard │ Check-in │ Assistant │ Resources │ Admin Overview/Initiatives/Reports│
+└────────────────────────────────────────────┬─────────────────────────────────────────────┘
+                                             │ HTTPS + JSON (JWT in Authorization header)
+┌────────────────────────────────────────────▼─────────────────────────────────────────────┐
+│                      APPLICATION LAYER (Node.js + Express, /api)                         │
+│ Middleware: helmet → cors → morgan → json → requireAuth → requireRole                    │
+│ Routes: /auth /users /assessments /ai /dashboard /admin /initiatives /notifications      │
+│ Services: geminiService (AI)    aggregationService (privacy-safe stats)                  │
+│ Validators: assessment.validator    Error handler (central)                              │
+└───────────────┬─────────────────────────────────────────────────┬────────────────────────┘
+                │ SQL (pg)                                        │ HTTPS
+    ┌───────────▼──────────────────┐                    ┌─────────▼────────────────┐
+    │ DATA LAYER: PostgreSQL       │                    │ Google Gemini API        │
+    │ users, units, assessments,   │                    │ (structured prompt,      │
+    │ ai_analysis, initiatives,    │                    │ JSON output, guardrails) │
+    │ notifications, audit_logs    │                    └──────────────────────────┘
+    └──────────────────────────────┘</code></pre>
+<p><strong>Data flow (personnel):</strong>
+<code>Personnel → Check-in UI → POST /api/assessments → validate → save → Gemini → validated result → save ai_analysis → Personal Dashboard</code></p>
+<p><strong>Data flow (admin):</strong>
+<code>Database → aggregationService (group ≥ 8) → GET /api/dashboard / admin → Admin Dashboard → Initiatives / Reports</code></p>
+<h2 id="10-folder-structure">10. Folder structure</h2>
+<pre class="wide"><code>capstone_project/
+├── README.md
+├── Capstone_Presentation_v2.pptx
+├── docs/                         ← this documentation, FRS, SRS
+├── frontend/                     ← Next.js app
+│   ├── src/app/                  layout.tsx (font, metadata), page.tsx (app state + screen router), globals.css
+│   ├── src/components/app/       AppShell, Sidebar, TopBar, MobileTabBar, Modal, ScreenTransition,
+│   │                             WellbeingRing, TrendArea, Sparkline, StatTile, CheckinHeatmap, nav.ts
+│   ├── src/components/app/screens/  Login, Dashboard, CheckIn, Assistant, Resources,
+│   │                                AdminOverview, AdminInitiatives, AdminReports
+│   ├── src/components/icons/     LineIcons, Logomark
+│   ├── src/components/motion/    AnimatedBars
+│   ├── src/lib/mockData.ts       metrics, scoring, synthetic history, mock analysis, mock admin data
+│   ├── public/images/            login and resources photos
+│   └── out/                      static export deployed to Surge
+└── backend/                      ← Express API
+    └── src/
+        ├── server.js, app.js     entry point and Express app
+        ├── config/db.js          PostgreSQL connection
+        ├── routes/               one router per module (+ index.js mounts under /api)
+        ├── controllers/          request handlers per module
+        ├── models/               user, assessment, aiAnalysis, welfareInitiative, notification, auditLog
+        ├── middleware/           auth, role, errorHandler
+        ├── services/             geminiService, aggregationService
+        ├── validators/           assessment.validator
+        └── utils/asyncHandler.js</code></pre>
+<h2 id="11-frontend-screens-and-components">11. Frontend: screens and
+components</h2>
+<p><strong>State management:</strong> <code>src/app/page.tsx</code>
+holds the app state with React <code>useState</code>:
+<code>authed</code>, <code>role</code>, <code>name</code>,
+<code>screen</code>, <code>history</code> (list of assessments),
+<code>lastAnalysis</code>. It renders <code>Login</code> until
+authenticated, then <code>AppShell</code> with the current screen. It is
+a single-page app; navigation is by changing <code>screen</code>,
+wrapped in an animated <code>ScreenTransition</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>File</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Login</td>
+<td><code>screens/Login.tsx</code></td>
+<td>Name input, role choice (Personnel / Welfare Admin), consent
+checkbox, animated card</td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td><code>screens/Dashboard.tsx</code></td>
+<td>Greeting, WellbeingRing, StatTiles per metric with sparkline,
+TrendArea chart (expandable modal), CheckinHeatmap (10 weeks), recent
+check-ins, latest AI observation</td>
+</tr>
+<tr>
+<td>Check-in</td>
+<td><code>screens/CheckIn.tsx</code></td>
+<td>11-step wizard: 9 metric questions → voice note → review; progress
+bar; follow-up prompt for concerning answers; result screen</td>
+</tr>
+<tr>
+<td>Assistant</td>
+<td><code>screens/Assistant.tsx</code></td>
+<td>Currently "Coming soon". Full chat UI with typing animation is
+already written (commented out) using rule-based replies</td>
+</tr>
+<tr>
+<td>Resources</td>
+<td><code>screens/Resources.tsx</code></td>
+<td>Currently "Coming soon". Initiative cards with "I'm interested"
+opt-in already written (commented out)</td>
+</tr>
+<tr>
+<td>Admin Overview</td>
+<td><code>screens/AdminOverview.tsx</code></td>
+<td>KPI tiles (312 personnel, org score, min group size 8), 7/14-week
+bar chart, pattern flags list</td>
+</tr>
+<tr>
+<td>Admin Initiatives</td>
+<td><code>screens/AdminInitiatives.tsx</code></td>
+<td>Initiative list; click badge to cycle draft → active →
+completed</td>
+</tr>
+<tr>
+<td>Admin Reports</td>
+<td><code>screens/AdminReports.tsx</code></td>
+<td>Choose report sections, generate (simulated) quarterly summary</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Shared layout components:</strong> <code>AppShell</code>
+(sidebar + top bar + content, sidebar collapse saved in
+<code>localStorage</code>), <code>Sidebar</code> /
+<code>MobileTabBar</code> (role-based navigation from
+<code>nav.ts</code>), <code>TopBar</code> (title, switch role, sign
+out).</p>
+<p><strong>Accessibility:</strong> every animation checks
+<code>prefers-reduced-motion</code>; buttons have
+<code>aria-label</code>s; layout is responsive (mobile tab bar under
+<code>sm</code> breakpoint).</p>
+<h2 id="12-core-logic-the-wellbeing-score-and-the-analysis">12. Core
+logic: the wellbeing score and the analysis</h2>
+<p>Defined in <code>frontend/src/lib/mockData.ts</code>.</p>
+<p><strong>9 metrics</strong> (each scored 1–5):</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Question</th>
+<th>Direction</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stress</td>
+<td>How pressured do you feel right now?</td>
+<td>inverted (high = bad)</td>
+</tr>
+<tr>
+<td>Sleep</td>
+<td>How rested do you feel today?</td>
+<td>normal</td>
+</tr>
+<tr>
+<td>Fatigue</td>
+<td>How physically worn down are you?</td>
+<td>inverted</td>
+</tr>
+<tr>
+<td>Mood</td>
+<td>How would you describe your mood?</td>
+<td>normal</td>
+</tr>
+<tr>
+<td>Energy</td>
+<td>How much energy do you have?</td>
+<td>normal</td>
+</tr>
+<tr>
+<td>Workload</td>
+<td>How manageable does your workload feel?</td>
+<td>normal</td>
+</tr>
+<tr>
+<td>Focus</td>
+<td>How well could you concentrate today?</td>
+<td>normal</td>
+</tr>
+<tr>
+<td>Social connection</td>
+<td>How connected did you feel to others?</td>
+<td>normal</td>
+</tr>
+<tr>
+<td>Physical tension</td>
+<td>Any aches, strain, or tension today?</td>
+<td>inverted</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Composite Wellbeing Score (0–100):</strong></p>
+<ol type="1">
+<li>Normalise: for inverted metrics use <code>6 − value</code>, so that
+5 always means "good".</li>
+<li><code>avg = mean(normalised values)</code> → range 1 to 5.</li>
+<li><code>score = round(((avg − 1) / 4) × 100)</code> → range 0 to
+100.</li>
+</ol>
+<p><em>Example:</em> all answers 3 → avg 3 → ((3−1)/4)×100 =
+<strong>50</strong>. All "best" answers → <strong>100</strong>.</p>
+<p><strong>Concerning reading rule:</strong> normal metric ≤ 2, or
+inverted metric ≥ 4. This triggers the follow-up prompt and is
+highlighted in the analysis.</p>
+<p><strong>Analysis (<code>analyzeEntry</code>)</strong> produces
+<code>{ summary, tags }</code>:</p>
+<ul>
+<li>No concerning readings → "Everything is in a steady, healthy range…"
+with tags <code>Steady</code>, <code>Non-clinical</code>.</li>
+<li>Otherwise → names the metrics that stand out, adds a gentle
+suggestion, mentions the reasons the user chose and their note, and the
+voice tone. Always states "not a diagnosis".</li>
+</ul>
+<p>In the prototype this is <strong>rule-based</strong>; in the final
+build the same structured input goes to Gemini, and the output is
+validated into the same <code>{summary, tags}</code> shape.</p>
+<p><strong>Synthetic data:</strong> <code>generateHistory(70)</code>
+creates 70 days of realistic history using a <strong>seeded
+pseudo-random generator</strong> (seed 42, linear congruential formula
+<code>s = (s×9301 + 49297) mod 233280</code>) with a slight improving
+trend, so the demo is repeatable.</p>
+<h2 id="13-voice-note-feature">13. Voice-note feature</h2>
+<ul>
+<li>Uses <code>navigator.mediaDevices.getUserMedia({audio:true})</code>
+and the <strong>MediaRecorder API</strong> to record in the
+browser.</li>
+<li>States: <code>idle → recording → recorded → analyzing → done</code>
+(or <code>error</code> if mic denied / unsupported).</li>
+<li>User can play back, analyse, or re-record. A timer shows
+duration.</li>
+<li>Prototype: tone result (Calm, A little tense, Tired, Upbeat) is
+<strong>simulated</strong>. Planned: send the clip to an AI provider for
+<strong>tone/sentiment only, no transcript stored</strong>.</li>
+</ul>
+<h2 id="14-backend-api-design">14. Backend: API design</h2>
+<p>Base URL: <code>/api</code>. Health check: <code>GET /health</code> →
+<code>{status:"ok"}</code>.</p>
+<p>Middleware pipeline: <code>helmet</code> (secure HTTP headers) →
+<code>cors</code> (only <code>CLIENT_ORIGIN</code>) →
+<code>morgan</code> (request logs) → <code>express.json</code> → routes
+→ central <code>errorHandler</code> (returns <code>{error}</code> with
+status). <code>asyncHandler</code> forwards async errors.</p>
+<p><strong>Planned endpoints:</strong></p>
+<table class="api">
+<thead>
+<tr>
+<th>Module</th>
+<th>Method &amp; Path</th>
+<th>Role</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Auth</td>
+<td>POST <code>/api/auth/register</code></td>
+<td>public</td>
+<td>Create account (with consent)</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>POST <code>/api/auth/login</code></td>
+<td>public</td>
+<td>Returns JWT</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>POST <code>/api/auth/logout</code></td>
+<td>any</td>
+<td>End session</td>
+</tr>
+<tr>
+<td>Users</td>
+<td>GET / PUT <code>/api/users/me</code></td>
+<td>personnel</td>
+<td>View / update profile, consent</td>
+</tr>
+<tr>
+<td>Users</td>
+<td>DELETE <code>/api/users/me</code></td>
+<td>personnel</td>
+<td>Delete account and data</td>
+</tr>
+<tr>
+<td>Assessments</td>
+<td>POST <code>/api/assessments</code></td>
+<td>personnel</td>
+<td>Submit check-in</td>
+</tr>
+<tr>
+<td>Assessments</td>
+<td>GET <code>/api/assessments?from=&amp;to=</code></td>
+<td>personnel</td>
+<td>Own history</td>
+</tr>
+<tr>
+<td>Assessments</td>
+<td>GET <code>/api/assessments/:id</code></td>
+<td>personnel (owner)</td>
+<td>One entry + analysis</td>
+</tr>
+<tr>
+<td>AI</td>
+<td>POST <code>/api/ai/analyze/:assessmentId</code></td>
+<td>personnel</td>
+<td>Generate observation</td>
+</tr>
+<tr>
+<td>AI</td>
+<td>POST <code>/api/ai/assistant</code></td>
+<td>personnel</td>
+<td>Chat message to assistant</td>
+</tr>
+<tr>
+<td>Dashboard</td>
+<td>GET <code>/api/dashboard/me</code></td>
+<td>personnel</td>
+<td>Score, trend, streak</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>GET <code>/api/admin/overview?range=</code></td>
+<td>welfare_admin</td>
+<td>Aggregated KPIs + trend</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>GET <code>/api/admin/flags</code></td>
+<td>welfare_admin</td>
+<td>Pattern flags (group ≥ 8)</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>GET `/api/admin/reports?format=pdf</td>
+<td>csv`</td>
+<td>welfare_admin</td>
+</tr>
+<tr>
+<td>Initiatives</td>
+<td>GET <code>/api/initiatives</code></td>
+<td>any</td>
+<td>List (personnel see non-draft)</td>
+</tr>
+<tr>
+<td>Initiatives</td>
+<td>POST / PUT / PATCH status / DELETE</td>
+<td>welfare_admin</td>
+<td>Manage initiatives</td>
+</tr>
+<tr>
+<td>Initiatives</td>
+<td>POST <code>/api/initiatives/:id/interest</code></td>
+<td>personnel</td>
+<td>Opt in</td>
+</tr>
+<tr>
+<td>Notifications</td>
+<td>GET <code>/api/notifications</code>, PATCH
+<code>/:id/read</code></td>
+<td>any</td>
+<td>Reminders / updates</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Sample request:</strong></p>
+<pre class="json"><code>POST /api/assessments
+Authorization: Bearer &lt;JWT&gt;
+{
+  &quot;scores&quot;: { &quot;stress&quot;: 4, &quot;sleep&quot;: 2, &quot;fatigue&quot;: 3, &quot;mood&quot;: 3, &quot;energy&quot;: 3,
+              &quot;workload&quot;: 2, &quot;focus&quot;: 3, &quot;social&quot;: 4, &quot;physical&quot;: 2 },
+  &quot;details&quot;: { &quot;stress&quot;: { &quot;reasons&quot;: [&quot;Workload&quot;], &quot;note&quot;: &quot;Double shift this week&quot; } },
+  &quot;voiceTone&quot;: &quot;Tense&quot;
+}</code></pre>
+<p><strong>Sample response:</strong></p>
+<pre class="json"><code>{ &quot;id&quot;: &quot;a1b2&quot;, &quot;date&quot;: &quot;2026-12-11&quot;, &quot;wellbeing&quot;: 44,
+  &quot;analysis&quot;: { &quot;summary&quot;: &quot;Your stress and sleep readings stand out a little today...&quot;,
+                &quot;tags&quot;: [&quot;Stress&quot;, &quot;Sleep&quot;, &quot;Workload&quot;, &quot;Non-clinical&quot;] } }</code></pre>
+<h2 id="15-database-design">15. Database design</h2>
+<p>PostgreSQL tables (planned schema):</p>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Key columns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>units</strong></td>
+<td>id (PK), name, description, created_at</td>
+</tr>
+<tr>
+<td><strong>users</strong></td>
+<td>id (PK, UUID), name, email (unique), password_hash, role
+(<code>personnel</code> / <code>welfare_admin</code>), unit_id
+(FK→units), consent_given (bool), consent_at, created_at</td>
+</tr>
+<tr>
+<td><strong>wellness_assessments</strong></td>
+<td>id (PK), user_id (FK), date, stress, sleep, fatigue, mood, energy,
+workload, focus, social, physical (SMALLINT 1–5, CHECK), wellbeing
+(0–100), details (JSONB), voice_tone, created_at</td>
+</tr>
+<tr>
+<td><strong>ai_analysis</strong></td>
+<td>id (PK), assessment_id (FK, unique), summary, tags (TEXT[]), model,
+prompt_version, created_at</td>
+</tr>
+<tr>
+<td><strong>wellness_trends</strong></td>
+<td>id, user_id or unit_id, period_start, period_end, avg_wellbeing,
+metric_avgs (JSONB)</td>
+</tr>
+<tr>
+<td><strong>welfare_initiatives</strong></td>
+<td>id (PK), title, description, status
+(<code>draft</code>/<code>active</code>/<code>completed</code>),
+audience, unit_id (nullable FK), created_by (FK→users), created_at,
+updated_at</td>
+</tr>
+<tr>
+<td><strong>initiative_interest</strong></td>
+<td>user_id, initiative_id (composite PK), created_at</td>
+</tr>
+<tr>
+<td><strong>notifications</strong></td>
+<td>id, user_id (FK), type, message, read (bool), created_at</td>
+</tr>
+<tr>
+<td><strong>audit_logs</strong></td>
+<td>id, actor_id (FK), action, entity, entity_id, ip, created_at</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Relationships (ER summary):</strong></p>
+<ul>
+<li>unit 1 — N users</li>
+<li>user 1 — N wellness_assessments</li>
+<li>wellness_assessment 1 — 1 ai_analysis</li>
+<li>user (admin) 1 — N welfare_initiatives</li>
+<li>users N — M welfare_initiatives (via initiative_interest)</li>
+<li>user 1 — N notifications, 1 — N audit_logs</li>
+</ul>
+<pre><code>units ─1───N─ users ─1───N─ wellness_assessments ─1───1─ ai_analysis
+                │ 1                                     
+                ├───N─ notifications                   
+                ├───N─ audit_logs                      
+                └───N─ welfare_initiatives (created_by) ─N───M─ users (interest)</code></pre>
+<h2 id="16-ai-gemini-integration-design">16. AI (Gemini) integration
+design</h2>
+<p><code>backend/src/services/geminiService.js</code> will wrap all
+calls.</p>
+<ol type="1">
+<li><strong>Input minimisation:</strong> send only scores, chosen reason
+tags, short note, voice tone. No name, email, unit or ID.</li>
+<li><strong>Structured prompt:</strong> system instructions define the
+role ("non-clinical wellness companion"), forbidden outputs (diagnosis,
+medication, career judgement), and require <strong>JSON output</strong>
+<code>{summary, tags}</code>.</li>
+<li><strong>Validation:</strong> response is parsed and checked (length,
+allowed tags, banned words like "diagnosis", "disorder"). If invalid →
+fall back to the rule-based <code>analyzeEntry</code>.</li>
+<li><strong>Safety escalation:</strong> if the note contains self-harm /
+crisis keywords, skip the AI and show human/emergency support
+contacts.</li>
+<li><strong>Logging:</strong> store model name and prompt version in
+<code>ai_analysis</code> for traceability.</li>
+</ol>
+<h2 id="17-security-design">17. Security design</h2>
+<table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unauthorised access</td>
+<td>JWT authentication (<code>requireAuth</code>), token expiry
+(<code>JWT_EXPIRES_IN=7d</code>)</td>
+</tr>
+<tr>
+<td>Privilege escalation</td>
+<td>Role-based access (<code>requireRole('welfare_admin')</code>)</td>
+</tr>
+<tr>
+<td>Re-identification from stats</td>
+<td>Aggregation only for groups ≥ 8
+(<code>aggregationService</code>)</td>
+</tr>
+<tr>
+<td>Data interception</td>
+<td>HTTPS (TLS) in transit; DB encryption at rest</td>
+</tr>
+<tr>
+<td>Password theft</td>
+<td>Passwords hashed (bcrypt), never stored in plain text</td>
+</tr>
+<tr>
+<td>XSS / clickjacking</td>
+<td>helmet security headers, React auto-escaping</td>
+</tr>
+<tr>
+<td>CSRF / cross-origin abuse</td>
+<td>CORS restricted to <code>CLIENT_ORIGIN</code></td>
+</tr>
+<tr>
+<td>Bad input</td>
+<td>Server-side validation of every score (integer 1–5)</td>
+</tr>
+<tr>
+<td>Secrets leak</td>
+<td><code>.env</code> (not committed); <code>.env.example</code>
+template only</td>
+</tr>
+<tr>
+<td>Accountability</td>
+<td><code>audit_logs</code> for privileged/admin actions</td>
+</tr>
+</tbody>
+</table>
+<h2 id="18-deployment">18. Deployment</h2>
+<ul>
+<li>Frontend is built with <code>next build</code> using
+<code>output: 'export'</code> → static HTML/JS/CSS in
+<code>frontend/out/</code>.</li>
+<li>Deployed to <strong>Surge.sh</strong> at
+<code>welfare-monitor-capstone.surge.sh</code>.</li>
+<li>Planned production: frontend on Vercel, backend on a Node host
+(Render/Railway), database on Supabase PostgreSQL, secrets in
+environment variables.</li>
+</ul>
+<h2 id="19-how-to-run-the-project">19. How to run the project</h2>
+<pre class="bash"><code># Frontend
+cd frontend
+npm install
+npm run dev        # opens http://localhost:3000
+npm run build      # creates static export in /out</code></pre>
+<pre class="bash"><code># Backend
+cd backend
+cp .env.example .env   # fill DATABASE_URL, JWT_SECRET, GEMINI_API_KEY
+npm install
+npm run dev            # http://localhost:4000/health</code></pre>
+<h2 id="20-current-implementation-status-honest">20. Current
+implementation status (honest)</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UI/UX design, all 8 screens</td>
+<td>✅ Done</td>
+</tr>
+<tr>
+<td>Login with role + consent</td>
+<td>✅ Done (client-side, no real authentication yet)</td>
+</tr>
+<tr>
+<td>9-question check-in wizard, follow-ups, review</td>
+<td>✅ Done</td>
+</tr>
+<tr>
+<td>Voice recording (real mic)</td>
+<td>✅ Done; tone analysis is simulated</td>
+</tr>
+<tr>
+<td>Wellbeing score, trend chart, heatmap, stat tiles</td>
+<td>✅ Done (synthetic data)</td>
+</tr>
+<tr>
+<td>Rule-based non-clinical analysis</td>
+<td>✅ Done</td>
+</tr>
+<tr>
+<td>Admin overview, flags, initiatives lifecycle, report flow</td>
+<td>✅ Done (mock data)</td>
+</tr>
+<tr>
+<td>Wellness assistant &amp; resources</td>
+<td>🟡 UI built, hidden behind "Coming soon"</td>
+</tr>
+<tr>
+<td>Static deployment (Surge)</td>
+<td>✅ Done</td>
+</tr>
+<tr>
+<td>Backend structure (Express, routes, middleware, folders)</td>
+<td>🟡 Scaffolded; endpoints return "not implemented yet"</td>
+</tr>
+<tr>
+<td>Database, JWT auth, Gemini API, aggregation</td>
+<td>⏳ Planned (next phase)</td>
+</tr>
+<tr>
+<td>Automated tests</td>
+<td>⏳ Planned (Jest + Supertest set up)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Tip: Sir ko clearly bolo: "Frontend prototype fully working hai with
+synthetic data; backend architecture ready hai, integration next phase
+hai." Honesty viva me hamesha better impression deti hai.</p>
+</blockquote>
+<h2 id="21-testing">21. Testing</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>What</th>
+<th>Tool</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit</td>
+<td><code>composite()</code> score formula, <code>analyzeEntry()</code>
+rules, validator</td>
+<td>Jest</td>
+</tr>
+<tr>
+<td>API</td>
+<td>Each endpoint: status codes, auth required, role checks</td>
+<td>Supertest</td>
+</tr>
+<tr>
+<td>UI / manual</td>
+<td>Every screen on desktop and mobile, mic denied case,
+reduced-motion</td>
+<td>Browser</td>
+</tr>
+<tr>
+<td>Privacy</td>
+<td>Admin query for a group of 5 returns no data</td>
+<td>Jest</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Request without token → 401; personnel calling admin API → 403</td>
+<td>Supertest</td>
+</tr>
+</tbody>
+</table>
+<p>Sample test cases:</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Input</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TC-01</td>
+<td>All metrics = 3</td>
+<td>Wellbeing = 50</td>
+</tr>
+<tr>
+<td>TC-02</td>
+<td>Normal metrics 5, inverted metrics 1</td>
+<td>Wellbeing = 100</td>
+</tr>
+<tr>
+<td>TC-03</td>
+<td>Stress = 5</td>
+<td>Follow-up prompt shown; "Stress" tag in analysis</td>
+</tr>
+<tr>
+<td>TC-04</td>
+<td>All in healthy range</td>
+<td>Summary says "steady, healthy range"</td>
+</tr>
+<tr>
+<td>TC-05</td>
+<td>Microphone permission denied</td>
+<td>Error "Microphone access was denied or unavailable."</td>
+</tr>
+<tr>
+<td>TC-06</td>
+<td>Login without consent ticked</td>
+<td>Cannot continue</td>
+</tr>
+<tr>
+<td>TC-07</td>
+<td>Admin clicks "draft" badge</td>
+<td>Status becomes "active"</td>
+</tr>
+<tr>
+<td>TC-08</td>
+<td>Score = 7 sent to API</td>
+<td>400 Bad Request</td>
+</tr>
+</tbody>
+</table>
+<h2 id="22-future-scope--roadmap">22. Future scope / roadmap</h2>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Focus</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Capstone (current)</td>
+<td>Auth, assessment, history, charts, Gemini analysis, assistant, admin
+dashboard, privacy controls</td>
+</tr>
+<tr>
+<td>2. Enhanced analytics</td>
+<td>Long-term trends, configurable thresholds, group analytics, ML
+forecasting of next-week risk</td>
+</tr>
+<tr>
+<td>3. Proactive welfare</td>
+<td>Reminders, personal wellness plans, human follow-up workflow</td>
+</tr>
+<tr>
+<td>4. Advanced AI</td>
+<td>Multilingual (Hindi etc.) assistant, RAG over approved resources,
+explainable AI</td>
+</tr>
+<tr>
+<td>5. Enterprise</td>
+<td>SSO, organisation hierarchy, high availability, HRMS integrations,
+mobile app</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h1 id="part-c-presentation-guide-hinglish">PART C: PRESENTATION GUIDE
+(Hinglish)</h1>
+<h2 id="23-sir-ke-saamne-kaise-present-karein-slide-flow">23. Sir ke
+saamne kaise present karein (slide flow)</h2>
+<p><strong>Slide 1: Title.</strong> Project ka naam, team, guide. Bolna:
+"Good morning sir. Hamara project hai <em>AI-Based Predictive Personnel
+Stress and Welfare Monitoring System</em>, jiska naam humne Welfare
+Monitor rakha hai."</p>
+<p><strong>Slide 2: Problem.</strong> Bolna: "Sir, army, police jaise
+uniformed forces me log long aur irregular shifts karte hain. Stress,
+neend ki kami, thakaan dheere-dheere build hoti hai aur kisi ko pata
+nahi chalta jab tak problem badi na ho jaye. Abhi ka system
+<em>reactive</em> hai, matlab kuch galat hone ke baad action hota hai.
+Aur stigma ki wajah se log khud bolte bhi nahi."</p>
+<p><strong>Slide 3: Solution.</strong> Bolna: "Humara solution ek web
+platform hai jisme do side hain. Personnel daily 2 minute ka voluntary
+check-in karta hai, 9 sawal 1 se 5 scale pe, aur optional voice note.
+System isse 0 se 100 ka Wellbeing Score banata hai, trend dikhata hai
+aur ek non-clinical suggestion deta hai. Doosri side welfare officer ko
+sirf group-level anonymised data dikhta hai, taaki wo time pe workshops
+ya support programs start kar sake. Isse system reactive se
+<em>proactive</em> ban jata hai."</p>
+<p><strong>Slide 4: Users / Roles.</strong> Personnel aur Welfare Admin,
+kaun kya kar sakta hai (Section 4 table).</p>
+<p><strong>Slide 5: Architecture.</strong> Section 9 ka diagram. Bolna:
+"Three-tier architecture hai sir: Next.js frontend, Node-Express REST
+API backend, PostgreSQL database, aur AI ke liye Google Gemini API."</p>
+<p><strong>Slide 6: Tech stack.</strong> Section 8 table; har technology
+ka "why" ek line me.</p>
+<p><strong>Slide 7: Wellbeing Score logic.</strong> Formula samjhao
+(Section 12). Bolna: "Stress, fatigue, physical tension jaise metrics me
+zyada value kharab hoti hai, isliye unko invert karte hain: 6 minus
+value. Phir sabka average leke 0–100 pe scale karte hain. Example: sab 3
+diya to score 50 aayega."</p>
+<p><strong>Slide 8: Privacy &amp; Ethics.</strong> Minimum group size 8,
+voluntary consent, no diagnosis, not for promotion/discipline. <em>Ye
+point sir ko sabse zyada impress karega, confidently bolna.</em></p>
+<p><strong>Slide 9: Database / ER diagram.</strong> Section 15.</p>
+<p><strong>Slide 10: Live demo.</strong> (neeche script)</p>
+<p><strong>Slide 11: Current status + Future scope.</strong> Sections 20
+and 22.</p>
+<p><strong>Slide 12: Conclusion.</strong> Bolna: "Sir, ye system
+personnel ki wellbeing ko early detect karne me help karta hai, privacy
+ko respect karte hue, aur welfare teams ko data-driven decisions lene
+deta hai. Thank you."</p>
+<h2 id="24-live-demo-script-about-4-minutes">24. Live demo script (about
+4 minutes)</h2>
+<ol type="1">
+<li>Open <code>https://welfare-monitor-capstone.surge.sh</code>.</li>
+<li><strong>Login:</strong> naam likho, <em>Personnel</em> choose karo,
+consent box dikhao. "Participation voluntary hai sir, bina consent aage
+nahi badh sakte."</li>
+<li><strong>Dashboard:</strong> Wellbeing ring, stat tiles, trend chart
+(expand karke dikhao), heatmap. "Ye 70 din ka synthetic data hai."</li>
+<li><strong>Check-in:</strong> Stress pe 5 select karo → follow-up
+aayega → "Workload" chip choose karo, note likho. Baaki sawal jaldi
+karo.</li>
+<li><strong>Voice note:</strong> mic dabao, 3–4 second bolo, stop,
+"Analyze" dabao. "Sirf tone analyse hota hai, words nahi."</li>
+<li><strong>Review → Submit:</strong> AI observation dikhao, aur dikhao
+ki line me "not a diagnosis" likha hai.</li>
+<li>Dashboard pe wapas: naya "Today" entry trend me add ho gaya.</li>
+<li>Top bar se <strong>Switch role</strong> → Admin: Overview (minimum
+group size 8, pattern flags), Initiatives (badge click karke draft →
+active), Reports (generate).</li>
+<li>Sign out.</li>
+</ol>
+<h2 id="25-viva-questions-and-answers">25. Viva questions and
+answers</h2>
+<p><strong>Q1. Ye project predictive kaise hai?</strong> Daily data se
+trend banta hai; agar kisi metric ka trend kai din tak ek direction me
+jata hai (jaise Unit 7 me sleep 2 hafte se baseline se neeche), to
+system pehle hi flag kar deta hai, problem badi hone se pehle. Future
+phase me ML forecasting add karenge.</p>
+<p><strong>Q2. Privacy kaise ensure karte ho?</strong> Voluntary
+consent, admin ko individual data kabhi nahi dikhta, sirf groups ≥ 8 ka
+aggregate. Minimum data AI ko jata hai (no name/ID). JWT + role-based
+access, HTTPS, encryption, audit logs.</p>
+<p><strong>Q3. Minimum group size 8 kyun?</strong> Chhote group me
+(jaise 2–3 log) average se individual pehchana ja sakta hai. Ise
+k-anonymity concept kehte hain. 8 ek safe threshold hai, configurable
+rakha jayega.</p>
+<p><strong>Q4. AI galat ya harmful advice de to?</strong> Structured
+prompt + JSON output + validation (banned words check). Invalid hua to
+rule-based fallback. Crisis keywords pe AI skip hoke human/emergency
+contact dikhaya jata hai. AI kabhi diagnosis nahi deta.</p>
+<p><strong>Q5. Gemini hi kyun?</strong> Strong language understanding,
+JSON mode, free tier for students, Google ecosystem. Service layer alag
+hai, isliye provider badalna easy hai.</p>
+<p><strong>Q6. Next.js kyun, plain React kyun nahi?</strong> Routing,
+optimisation, font handling built-in, aur static export se free hosting
+possible. TypeScript se type safety.</p>
+<p><strong>Q7. PostgreSQL kyun, MongoDB kyun nahi?</strong> Data
+relational hai (user → assessments → analysis, units), aur aggregation
+queries (AVG, GROUP BY, HAVING COUNT ≥ 8) SQL me natural hain. Supabase
+se row-level security bhi milti hai.</p>
+<p><strong>Q8. Wellbeing score ka formula?</strong> Inverted metrics = 6
+− value, average nikalo (1–5), phir ((avg − 1) / 4) × 100.</p>
+<p><strong>Q9. Data abhi real hai?</strong> Nahi sir, synthetic hai,
+seeded random generator (seed 42) se banaya hai, taaki demo har baar
+same aur ethical rahe.</p>
+<p><strong>Q10. Voice analysis kaise kaam karega?</strong> Browser ka
+MediaRecorder API audio record karta hai. Prototype me tone simulated
+hai; final me audio AI provider ko jayega sirf tone/sentiment ke liye,
+transcript store nahi hoga.</p>
+<p><strong>Q11. Koi employee jhoot bole to?</strong> System voluntary
+aur personal benefit ke liye hai, punishment ke liye nahi, isliye jhoot
+bolne ka incentive kam hai. Aur ye diagnosis tool nahi, ek
+self-reflection aid hai.</p>
+<p><strong>Q12. Backend abhi kitna bana hai?</strong> Express app,
+security middleware, 8 module routes, controllers/models/services ka
+structure ready hai. Database, JWT auth aur Gemini integration next
+phase me implement honge.</p>
+<p><strong>Q13. Limitations kya hain?</strong> Self-reported data biased
+ho sakta hai; abhi synthetic data; real clinical validation nahi;
+internet chahiye; AI output ko human oversight chahiye.</p>
+<p><strong>Q14. Existing systems se kaise alag?</strong> Generic
+wellness apps individual-only hain; HR survey tools yearly aur
+non-personal hain. Humara system daily, personal + organisational dono,
+privacy-first aur uniformed-force context ke liye designed hai.</p>
+
+</main>
+</body></html>

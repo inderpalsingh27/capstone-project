@@ -13,3 +13,17 @@ node_modules/
 .next/
 dist/
 build/
+
+# Local build output
+.next-verify/
+frontend/private/
+*.tsbuildinfo
+
+# Static export, logs, coverage
+out/
+coverage/
+*.log
+
+# Keys and local tool config
+*.pem
+.claude/

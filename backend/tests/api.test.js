@@ -19,10 +19,7 @@ async function register(email, unitId) {
   const res = await request(app)
     .post('/api/auth/register')
     .send({ name: 'Test Person', email, password: 'password-123', unitId, consent: true });
-  expect(res.body).toEqual({ verificationRequired: true });
-  const verified = await request(app).post('/api/auth/verify-email').send({ email, code: codeFor(email, 'verify') });
-  expect(verified.status).toBe(200);
-  return verified.body;
+  return res.body;
 }
 
 const checkIn = (token, scores, extra = {}) =>
@@ -51,8 +48,8 @@ test('registration requires consent and cannot create an admin', async () => {
   expect((await request(app).post('/api/auth/register').send({ ...base, consent: false })).status).toBe(400);
   const res = await request(app).post('/api/auth/register').send({ ...base, consent: true, role: 'welfare_admin' });
   expect(res.status).toBe(201);
-  expect(res.body.token).toBeUndefined();
-  const { body } = await request(app).post('/api/auth/verify-email').send({ email: base.email, code: codeFor(base.email, 'verify') });
+  const { body } = res;
+  expect(body.token).toBeDefined();
   expect(body.user.role).toBe('personnel');
   expect(body.user.password_hash).toBeUndefined();
   expect((await request(app).post('/api/auth/register').send({ ...base, consent: true })).status).toBe(409);
@@ -183,14 +180,23 @@ test('logout revokes the token and account deletion erases data', async () => {
 
 const post = (path, body) => request(app).post(`/api/auth/${path}`).send(body);
 
-test('unverified accounts get no session, and codes allow only 5 guesses', async () => {
-  const email = 'unverified@t.test';
-  await post('register', { name: 'Un Verified', email, password: 'password-123', unitId: units[0].id, consent: true });
-  expect((await post('login', { email, password: 'password-123' })).body).toEqual({ verificationRequired: true });
-  const real = codeFor(email, 'verify');
+test('registration signs the user in without an email code', async () => {
+  const email = 'direct@t.test';
+  const res = await post('register', { name: 'No Code', email, password: 'password-123', unitId: units[0].id, consent: true });
+  expect(res.body.token).toBeDefined();
+  expect((await post('login', { email, password: 'password-123' })).body.token).toBeDefined();
+  expect(outbox.filter((m) => m.to === email)).toEqual([]);
+});
+
+test('reset codes allow only 5 guesses', async () => {
+  const email = 'guess@t.test';
+  await register(email, units[0].id);
+  await post('forgot-password', { email });
+  const real = codeFor(email, 'reset');
   const wrong = real === '000000' ? '111111' : '000000';
-  for (let i = 0; i < 5; i++) expect((await post('verify-email', { email, code: wrong })).status).toBe(400);
-  expect((await post('verify-email', { email, code: real })).status).toBe(400);
+  const reset = (code) => post('reset-password', { email, code, password: 'brand-new-pass-9' });
+  for (let i = 0; i < 5; i++) expect((await reset(wrong)).status).toBe(400);
+  expect((await reset(real)).status).toBe(400);
 });
 
 test('five wrong passwords lock the account; a reset unlocks it and revokes old sessions', async () => {

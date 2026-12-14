@@ -23,7 +23,6 @@ module.exports = {
     consent: z.literal(true, { message: 'Consent is required to participate' }),
   }),
   login: z.object({ email, password: z.string().min(1).max(72) }),
-  verifyEmail: z.object({ email, code }),
   emailOnly: z.object({ email }),
   resetPassword: z.object({ email, code, password }),
   changePassword: z.object({ currentPassword: z.string().min(1).max(72), newPassword: password }),

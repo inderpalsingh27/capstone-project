@@ -6,11 +6,11 @@ const SELECT = `SELECT u.id, u.name, u.email, u.role, u.unit_id, un.name AS unit
 const findById = async (id) => (await query(`${SELECT} WHERE u.id = $1`, [id])).rows[0];
 const findByEmail = async (email) => (await query(`${SELECT} WHERE u.email = $1`, [email])).rows[0];
 
-async function createPersonnel({ name, email, passwordHash, unitId, verified }) {
+async function createPersonnel({ name, email, passwordHash, unitId }) {
   const { rows } = await query(
-    `INSERT INTO users (name, email, password_hash, role, unit_id, consent_given, consent_at, email_verified)
-     VALUES ($1,$2,$3,'personnel',$4,TRUE,now(),$5) ON CONFLICT (email) DO NOTHING RETURNING id`,
-    [name, email, passwordHash, unitId, verified],
+    `INSERT INTO users (name, email, password_hash, role, unit_id, consent_given, consent_at)
+     VALUES ($1,$2,$3,'personnel',$4,TRUE,now()) ON CONFLICT (email) DO NOTHING RETURNING id`,
+    [name, email, passwordHash, unitId],
   );
   return rows[0] && findById(rows[0].id);
 }
@@ -34,7 +34,6 @@ const recordFailedLogin = (id, max, minutes) =>
     [id, max, minutes],
   );
 const clearFailedLogins = (id) => query('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = $1', [id]);
-const markVerified = (id) => query('UPDATE users SET email_verified = TRUE WHERE id = $1', [id]);
 
 // Changing the password signs out every existing session.
 const setPassword = (id, passwordHash) =>
@@ -60,4 +59,4 @@ const toPublic = (u) => ({
   remindersEnabled: u.reminders_enabled,
 });
 
-module.exports = { recordFailedLogin, clearFailedLogins, markVerified, setPassword, findById, findByEmail, createPersonnel, update, revokeTokens, remove, listUnits, toPublic };
+module.exports = { recordFailedLogin, clearFailedLogins, setPassword, findById, findByEmail, createPersonnel, update, revokeTokens, remove, listUnits, toPublic };

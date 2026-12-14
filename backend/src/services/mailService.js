@@ -4,7 +4,7 @@ const env = require('../config/env');
 const transport = env.smtpUrl ? nodemailer.createTransport(env.smtpUrl) : null;
 const outbox = []; // inspected by tests only
 
-const SUBJECTS = { verify: 'Verify your Welfare Monitor email', reset: 'Reset your Welfare Monitor password' };
+const SUBJECTS = { reset: 'Reset your Welfare Monitor password' };
 
 async function sendCode(to, purpose, code, minutes) {
   if (env.isTest) return void outbox.push({ to, purpose, code });

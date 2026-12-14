@@ -15,14 +15,12 @@ import { ErrorNote, INPUT, PRIMARY } from '@/components/app/Status';
 import PasswordInput from '@/components/app/PasswordInput';
 import SuccessCheck from '@/components/app/SuccessCheck';
 
-type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
-type Session = { token: string; user: User; verificationRequired?: false };
-type AuthResponse = Session | { verificationRequired: true };
+type Mode = 'login' | 'register' | 'forgot' | 'reset';
+type Session = { token: string; user: User };
 
 const COPY: Record<Mode, { title: string; text: string; submit: string }> = {
   login: { title: 'Welfare Monitor', text: 'A voluntary wellness channel for uniformed-force personnel. Sign in to continue.', submit: 'Sign in' },
   register: { title: 'Create your account', text: 'Personnel accounts only. Administrators are set up by your organisation.', submit: 'Create account' },
-  verify: { title: 'Check your email', text: 'Enter the 6-digit code we sent to verify your address.', submit: 'Verify and continue' },
   forgot: { title: 'Forgot your password?', text: 'Enter your email and we will send you a reset code.', submit: 'Send reset code' },
   reset: { title: 'Set a new password', text: 'Enter the code from your email and choose a new password.', submit: 'Update password' },
 };
@@ -49,8 +47,7 @@ export default function Login({ onSignedIn }: { onSignedIn: (user: User) => void
     setForm((f) => ({ ...f, code: '', password: '' }));
   }
 
-  function finish(res: AuthResponse) {
-    if (res.verificationRequired) return go('verify');
+  function finish(res: Session) {
     setToken(res.token);
     onSignedIn(res.user);
   }
@@ -61,11 +58,10 @@ export default function Login({ onSignedIn }: { onSignedIn: (user: User) => void
     setError(null);
     const { email, password, code, name } = form;
     try {
-      if (mode === 'login') finish(await api<AuthResponse>('/auth/login', 'POST', { email, password }));
+      if (mode === 'login') finish(await api<Session>('/auth/login', 'POST', { email, password }));
       else if (mode === 'register') {
-        finish(await api<AuthResponse>('/auth/register', 'POST', { name, email, password, unitId: Number(form.unitId), consent }));
-      } else if (mode === 'verify') finish(await api<Session>('/auth/verify-email', 'POST', { email, code }));
-      else if (mode === 'forgot') {
+        finish(await api<Session>('/auth/register', 'POST', { name, email, password, unitId: Number(form.unitId), consent }));
+      } else if (mode === 'forgot') {
         await api('/auth/forgot-password', 'POST', { email });
         go('reset', 'If that email is registered, a code is on its way.');
       } else {
@@ -87,7 +83,7 @@ export default function Login({ onSignedIn }: { onSignedIn: (user: User) => void
   async function resend() {
     setError(null);
     try {
-      await api(mode === 'verify' ? '/auth/resend-verification' : '/auth/forgot-password', 'POST', { email: form.email });
+      await api('/auth/forgot-password', 'POST', { email: form.email });
       setNotice('A new code is on its way. Codes can be re-sent every 45 seconds.');
     } catch (err) {
       setError(errorMessage(err));
@@ -183,10 +179,10 @@ export default function Login({ onSignedIn }: { onSignedIn: (user: User) => void
                     ))}
                   </select>
                 )}
-                {mode !== 'verify' && mode !== 'reset' && (
+                {mode !== 'reset' && (
                   <input required type="email" autoComplete="email" value={form.email} onChange={set('email')} placeholder="Email" aria-label="Email" className={INPUT} />
                 )}
-                {(mode === 'verify' || mode === 'reset') && (
+                {mode === 'reset' && (
                   <input
                     required
                     inputMode="numeric"
@@ -230,7 +226,7 @@ export default function Login({ onSignedIn }: { onSignedIn: (user: User) => void
                   Forgot password?
                 </button>
               )}
-              {(mode === 'verify' || mode === 'reset') && (
+              {mode === 'reset' && (
                 <button type="button" onClick={resend}>
                   Resend code
                 </button>

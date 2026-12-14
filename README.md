@@ -34,7 +34,7 @@ Stress, fatigue, sleep and mood changes in demanding, irregular work environment
 | Backend | Node.js 20+, Express 4 |
 | Database | PostgreSQL 14+ |
 | AI | Groq (`openai/gpt-oss-120b`, `whisper-large-v3-turbo`) |
-| Auth | Email/password (bcrypt), email verification and reset codes, account lockout, revocable JWTs |
+| Auth | Email/password (bcrypt), password-reset codes, account lockout, revocable JWTs |
 
 ## Run locally
 
@@ -57,7 +57,7 @@ npm install
 npm run dev            # http://localhost:3000
 ```
 
-New sign-ups and password resets need a 6-digit code. Without `SMTP_URL` the code is printed in the backend terminal.
+Password resets need a 6-digit code. Without `SMTP_URL` the code is printed in the backend terminal.
 
 Demo logins after seeding: `personnel@demo.test` and `admin@demo.test`, password = `DEMO_PASSWORD`.
 

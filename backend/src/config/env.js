@@ -28,7 +28,6 @@ const env = {
   minGroupSize: Math.max(8, Number(process.env.MIN_GROUP_SIZE) || 8),
   smtpUrl: process.env.SMTP_URL || '',
   mailFrom: process.env.MAIL_FROM || 'Welfare Monitor <no-reply@localhost>',
-  requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION !== 'false',
   retentionDays: Number(process.env.RETENTION_DAYS) || 365,
   supportContacts: parseContacts(
     process.env.SUPPORT_CONTACTS || 'Tele-MANAS (24x7 mental health helpline)|14416;Emergency services|112',
@@ -38,7 +37,7 @@ const env = {
 const problems = [];
 if (!env.databaseUrl) problems.push(isTest ? 'TEST_DATABASE_URL is required' : 'DATABASE_URL is required');
 if (!env.jwtSecret || env.jwtSecret.length < 32) problems.push('JWT_SECRET must be at least 32 characters');
-if (isProd && !env.smtpUrl) problems.push('SMTP_URL is required in production (verification and password reset)');
+if (isProd && !env.smtpUrl) problems.push('SMTP_URL is required in production (password reset)');
 if (problems.length) throw new Error(`Invalid configuration: ${problems.join('; ')}`);
 if (!env.groqApiKey && !isTest) console.warn('GROQ_API_KEY is not set: AI features will use rule-based fallbacks.');
 

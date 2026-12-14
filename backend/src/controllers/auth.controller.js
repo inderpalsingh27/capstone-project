@@ -25,12 +25,9 @@ async function register(req, res) {
     email,
     unitId,
     passwordHash: await bcrypt.hash(password, 12),
-    verified: !env.requireEmailVerification,
   });
   if (!user) throw new HttpError(409, 'An account with this email already exists');
-  if (user.email_verified) return res.status(201).json(session(user));
-  await codes.issue(user, 'verify');
-  res.status(201).json({ verificationRequired: true });
+  res.status(201).json(session(user));
 }
 
 async function login(req, res) {
@@ -46,29 +43,10 @@ async function login(req, res) {
     throw new HttpError(401, 'Incorrect email or password');
   }
   await users.clearFailedLogins(user.id);
-  // Only reached with the correct password.
-  if (!user.email_verified && env.requireEmailVerification) {
-    await codes.issue(user, 'verify');
-    return res.json({ verificationRequired: true });
-  }
   res.json(session(user));
 }
 
-async function verifyEmail(req, res) {
-  const { email, code } = schemas.verifyEmail.parse(req.body);
-  const user = await users.findByEmail(email);
-  if (!user || user.email_verified || !(await codes.redeem(user, 'verify', code))) throw new HttpError(400, BAD_CODE);
-  await users.markVerified(user.id);
-  res.json(session(user));
-}
-
-// The next three answer the same way whether or not the account exists.
-async function resendVerification(req, res) {
-  const user = await users.findByEmail(schemas.emailOnly.parse(req.body).email);
-  if (user && !user.email_verified) await codes.issue(user, 'verify');
-  res.status(204).end();
-}
-
+// Answers the same way whether or not the account exists.
 async function forgotPassword(req, res) {
   const user = await users.findByEmail(schemas.emailOnly.parse(req.body).email);
   if (user) await codes.issue(user, 'reset');
@@ -80,7 +58,6 @@ async function resetPassword(req, res) {
   const user = await users.findByEmail(email);
   if (!user || !(await codes.redeem(user, 'reset', code))) throw new HttpError(400, BAD_CODE);
   await users.setPassword(user.id, await bcrypt.hash(password, 12));
-  await users.markVerified(user.id); // the code proved control of the inbox
   res.status(204).end();
 }
 
@@ -100,4 +77,4 @@ async function units(_req, res) {
   res.json({ units: await users.listUnits() });
 }
 
-module.exports = { register, login, verifyEmail, resendVerification, forgotPassword, resetPassword, changePassword, logout, units };
+module.exports = { register, login, forgotPassword, resetPassword, changePassword, logout, units };

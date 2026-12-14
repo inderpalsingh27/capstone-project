@@ -11,7 +11,7 @@ const notificationRoutes = require('./notifications.routes');
 
 const router = Router();
 
-// Module routes (handlers to be implemented later)
+// Module routes
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
 router.use('/assessments', assessmentRoutes);

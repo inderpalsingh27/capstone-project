@@ -13,7 +13,6 @@ export default function AppShell({
   screen,
   name,
   onNavigate,
-  onSwitchRole,
   onSignOut,
   children,
 }: {
@@ -21,7 +20,6 @@ export default function AppShell({
   screen: Screen;
   name: string;
   onNavigate: (s: Screen) => void;
-  onSwitchRole: () => void;
   onSignOut: () => void;
   children: React.ReactNode;
 }) {
@@ -43,8 +41,8 @@ export default function AppShell({
   return (
     <div className="flex min-h-screen bg-[#F9F9F9]">
       <Sidebar role={role} screen={screen} onNavigate={onNavigate} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
-      <div className="flex min-h-screen flex-1 flex-col">
-        <TopBar role={role} screen={screen} name={name} onSwitchRole={onSwitchRole} onSignOut={onSignOut} />
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+        <TopBar role={role} screen={screen} name={name} onProfile={() => onNavigate('profile')} onSignOut={onSignOut} />
         <main className="flex-1 px-5 pb-24 pt-6 sm:px-8 sm:pb-10">
           <div className="mx-auto max-w-5xl">{children}</div>
         </main>

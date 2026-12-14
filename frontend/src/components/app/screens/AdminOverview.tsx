@@ -2,7 +2,10 @@
 
 import { useState } from 'react';
 import AnimatedBars from '@/components/motion/AnimatedBars';
-import { ADMIN_TREND, ADMIN_TREND_LABELS, PATTERN_FLAGS } from '@/lib/mockData';
+import { useApi } from '@/lib/useApi';
+import { useCountUp } from '@/lib/useCountUp';
+import type { Overview, PatternFlag } from '@/lib/types';
+import { ErrorNote, Loading } from '@/components/app/Status';
 import { IconFlag, IconUsers, IconTrend, IconShieldLock } from '@/components/icons/LineIcons';
 
 const RANGES = [
@@ -10,41 +13,52 @@ const RANGES = [
   { key: '14', label: '14 weeks' },
 ] as const;
 
+function CountUp({ value }: { value: number | null }) {
+  const shown = useCountUp(value ?? 0);
+  return <>{value === null ? '—' : shown}</>;
+}
+
 export default function AdminOverview() {
   const [range, setRange] = useState<'7' | '14'>('14');
-  const n = range === '7' ? 7 : 14;
-  const values = ADMIN_TREND.slice(-n);
-  const labels = ADMIN_TREND_LABELS.slice(-n);
+  const overview = useApi<Overview>(`/admin/overview?weeks=${range}`);
+  const flags = useApi<{ flags: PatternFlag[] }>('/admin/flags');
+
+  const error = overview.error ?? flags.error;
+  if (error) {
+    return <ErrorNote message={error} onRetry={() => { overview.reload(); flags.reload(); }} />;
+  }
+  if (!overview.data || !flags.data) return <Loading />;
+  const { participating, orgScore, minGroupSize, trend } = overview.data;
 
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-black/[0.06] bg-white p-5">
+    <div className="stagger space-y-6">
+      <div className="stagger grid gap-4 sm:grid-cols-3">
+        <div className="lift rounded-2xl border border-black/[0.06] bg-white p-5">
           <div className="flex items-center justify-between">
             <p className="text-xs text-ink-muted">Participating personnel</p>
             <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-brand-500/10 text-brand-600">
               <IconUsers className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2 text-2xl font-semibold text-ink">312</p>
+          <p className="mt-2 text-2xl font-semibold text-ink"><CountUp value={participating} /></p>
         </div>
-        <div className="rounded-2xl border border-black/[0.06] bg-white p-5">
+        <div className="lift rounded-2xl border border-black/[0.06] bg-white p-5">
           <div className="flex items-center justify-between">
             <p className="text-xs text-ink-muted">Org wellbeing score</p>
             <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-brand-500/10 text-brand-600">
               <IconTrend className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2 text-2xl font-semibold text-ink">{ADMIN_TREND[ADMIN_TREND.length - 1]}</p>
+          <p className="mt-2 text-2xl font-semibold text-ink"><CountUp value={orgScore} /></p>
         </div>
-        <div className="rounded-2xl border border-black/[0.06] bg-white p-5">
+        <div className="lift rounded-2xl border border-black/[0.06] bg-white p-5">
           <div className="flex items-center justify-between">
             <p className="text-xs text-ink-muted">Minimum group size</p>
             <span className="flex h-7 w-7 items-center justify-center rounded-[9px] bg-brand-500/10 text-brand-600">
               <IconShieldLock className="h-4 w-4" />
             </span>
           </div>
-          <p className="mt-2 text-2xl font-semibold text-ink">8</p>
+          <p className="mt-2 text-2xl font-semibold text-ink">{minGroupSize}</p>
         </div>
       </div>
 
@@ -68,7 +82,13 @@ export default function AdminOverview() {
             ))}
           </div>
         </div>
-        <AnimatedBars className="mt-6" values={values} labels={labels} height="h-32" />
+        {trend.length ? (
+          <AnimatedBars className="mt-6" values={trend.map((t) => t.value)} labels={trend.map((t) => t.label)} height="h-32" />
+        ) : (
+          <p className="py-12 text-center text-sm text-ink-faint">
+            Not enough participants yet. Figures appear once at least {minGroupSize} people have checked in.
+          </p>
+        )}
       </div>
 
       <div className="rounded-[24px] border border-black/[0.06] bg-white p-6">
@@ -76,8 +96,9 @@ export default function AdminOverview() {
           <IconFlag className="h-4 w-4 text-ink-muted" />
           <h3 className="text-sm font-semibold text-ink">Non-clinical pattern flags</h3>
         </div>
-        <ul className="mt-4 space-y-2.5">
-          {PATTERN_FLAGS.map((f) => (
+        <ul className="stagger mt-4 space-y-2.5">
+          {flags.data.flags.length === 0 && <li className="text-sm text-ink-faint">No unit patterns stand out right now.</li>}
+          {flags.data.flags.map((f) => (
             <li
               key={f.id}
               className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-black/[0.06] bg-[#FBFBFA] p-4"

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from 'react';
 import { animate } from 'animejs';
+import { useCountUp } from '@/lib/useCountUp';
 
 export default function WellbeingRing({
   value,
@@ -20,6 +21,7 @@ export default function WellbeingRing({
   const circumference = 2 * Math.PI * r;
   const clamped = Math.max(0, Math.min(100, value));
   const offset = circumference * (1 - clamped / 100);
+  const shown = useCountUp(clamped, 1100);
 
   useEffect(() => {
     const el = circleRef.current;
@@ -64,7 +66,7 @@ export default function WellbeingRing({
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={`text-xl font-semibold ${tone === 'dark' ? 'text-white' : 'text-ink'}`}>{clamped}</span>
+        <span className={`text-xl font-semibold ${tone === 'dark' ? 'text-white' : 'text-ink'}`}>{shown}</span>
         <span className={`text-[9px] uppercase tracking-wide ${tone === 'dark' ? 'text-white/50' : 'text-ink-faint'}`}>
           score
         </span>

@@ -57,16 +57,16 @@ export default function AnimatedBars({
 
   return (
     <div className={className}>
-      <div className="flex gap-2">
+      <div className="flex gap-1 sm:gap-2">
         {values.map((v, i) => (
-          <div key={i} className="flex-1 text-center text-[11px] font-semibold text-brand-600">
+          <div key={i} className="min-w-0 flex-1 text-center text-[11px] font-semibold text-brand-600">
             {i === peak ? v : ' '}
           </div>
         ))}
       </div>
       <div
         ref={containerRef}
-        className={`mt-1 flex ${height} items-end gap-2 border-b border-black/[0.06]`}
+        className={`mt-1 flex ${height} items-end gap-1 sm:gap-2 border-b border-black/[0.06]`}
       >
         {values.map((_, i) => (
           <div key={i} className="flex h-full flex-1 flex-col justify-end">
@@ -78,9 +78,9 @@ export default function AnimatedBars({
         ))}
       </div>
       {labels && (
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex gap-1 sm:gap-2">
           {labels.map((l, i) => (
-            <span key={i} className="flex-1 text-center text-[10px] text-ink-faint">
+            <span key={i} className="min-w-0 flex-1 text-center text-[9px] leading-tight text-ink-faint sm:text-[10px]">
               {l}
             </span>
           ))}

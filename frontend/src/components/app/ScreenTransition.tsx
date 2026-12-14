@@ -1,22 +1,16 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { animate } from 'animejs';
+import { motion } from 'framer-motion';
+import { SPRING } from '@/components/motion/tokens';
 
 export default function ScreenTransition({ children }: { children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    animate(el, {
-      opacity: [0, 1],
-      translateY: [14, 0],
-      duration: 420,
-      ease: 'outQuad',
-    });
-  }, []);
-
-  return <div ref={ref}>{children}</div>;
+  return (
+    <motion.div
+      initial={{ opacity: 0, transform: 'translateY(10px)' }}
+      animate={{ opacity: 1, transform: 'translateY(0px)' }}
+      transition={SPRING}
+    >
+      {children}
+    </motion.div>
+  );
 }

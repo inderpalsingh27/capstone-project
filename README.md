@@ -2,7 +2,7 @@
 
 A web-based, AI-assisted personnel welfare and early-support platform for uniformed-force environments. Academic capstone project, 2026.
 
-> **Status:** Planning. The features and stack below describe what will be built.
+> **Status:** Working full-stack prototype (Next.js frontend, Express API, PostgreSQL, Groq).
 
 > **Scope note:** This is an academic prototype using synthetic or self-generated data. It is not a clinical diagnostic tool or an operational surveillance system.
 
@@ -16,7 +16,7 @@ Stress, fatigue, sleep and mood changes in demanding, irregular work environment
 - Secure login, profile and consent
 - Voluntary wellness assessment: stress, sleep, fatigue, mood, energy, workload, overall wellbeing
 - Assessment history and trend charts
-- Gemini-powered, non-clinical observations and recommendations
+- AI-generated (Groq), non-clinical observations and recommendations
 - AI wellness assistant
 - Welfare resources and initiatives
 
@@ -26,24 +26,58 @@ Stress, fatigue, sleep and mood changes in demanding, irregular work environment
 - Welfare initiative management
 - Summary report export
 
-## Planned Tech Stack
+## Tech Stack
 
 | Layer | Technology |
 | --- | --- |
-| Frontend | React / Next.js |
-| Backend | Node.js (Express) or Next.js API routes |
-| Database | PostgreSQL / Supabase |
-| AI | Google Gemini API |
-| Charts | Chart.js / Recharts |
-| Auth | JWT / Supabase Auth |
-| Deployment | Vercel + managed backend/database |
+| Frontend | Next.js 15 (static export), React 18, TypeScript, Tailwind CSS |
+| Backend | Node.js 20+, Express 4 |
+| Database | PostgreSQL 14+ |
+| AI | Groq (`openai/gpt-oss-120b`, `whisper-large-v3-turbo`) |
+| Auth | Email/password (bcrypt), email verification and reset codes, account lockout, revocable JWTs |
 
-## Architecture
+## Run locally
 
+```bash
+createdb welfare_dev
+createdb welfare_test
 ```
-Personnel -> Assessment UI -> Backend API -> Database -> Gemini -> Validated Result -> Personal Dashboard
-Database  -> Aggregation Layer -> Admin Dashboard -> Welfare Insights / Initiatives
+
+```bash
+cd backend
+npm install
+cp .env.example .env   # fill in JWT_SECRET, GROQ_API_KEY, DEMO_PASSWORD
+npm run seed           # synthetic data and demo accounts
+npm run dev            # http://localhost:4000
 ```
+
+```bash
+cd frontend
+npm install
+npm run dev            # http://localhost:3000
+```
+
+New sign-ups and password resets need a 6-digit code. Without `SMTP_URL` the code is printed in the backend terminal.
+
+Demo logins after seeding: `personnel@demo.test` and `admin@demo.test`, password = `DEMO_PASSWORD`.
+
+Tests (`cd backend && npm test`) **wipe** the database named in `TEST_DATABASE_URL`.
+
+## Deploy
+
+1. **Database:** a managed PostgreSQL. The schema is applied automatically at startup. Set `DATABASE_SSL=true` if the provider requires TLS, and enable backups.
+2. **API:** build `backend/Dockerfile` (or run `npm ci --omit=dev && npm start`). Set `NODE_ENV=production`, `DATABASE_URL`, a new `JWT_SECRET`, `GROQ_API_KEY`, `SMTP_URL`, `MAIL_FROM`, `CLIENT_ORIGIN` (the frontend URL) and `TRUST_PROXY=1` behind a proxy. Serve it over HTTPS.
+3. **First administrator:** `ADMIN_EMAIL=... ADMIN_NAME=... ADMIN_PASSWORD=... npm run create-admin`. Administrators cannot self-register.
+4. **Frontend:** `NEXT_PUBLIC_API_URL=https://your-api npm run build`, then publish `frontend/out` to any static host.
+
+Rate limits are held in memory, so run a single API instance or move them to a shared store first.
+
+## Known limits
+
+- Voice tone is inferred from the words spoken (via transcription), not from acoustic features.
+- Reminders and notifications are in-app only; there is no email or push.
+- No two-factor authentication.
+- Crisis detection is keyword-based plus the model's own flag; it can miss things and is not an emergency service.
 
 ## Modules
 
@@ -85,7 +119,7 @@ Database  -> Aggregation Layer -> Admin Dashboard -> Welfare Insights / Initiati
 
 | Phase | Focus |
 | --- | --- |
-| 1. Capstone | Auth, assessment, history, charts, Gemini analysis, assistant, admin dashboard, privacy controls |
+| 1. Capstone | Auth, assessment, history, charts, AI analysis, assistant, admin dashboard, privacy controls |
 | 2. Enhanced Analytics | Long-term trends, configurable thresholds, group analytics |
 | 3. Proactive Welfare | Reminders, wellness plans, human follow-up |
 | 4. Advanced AI | Multilingual assistant, approved-resource RAG, explainability |

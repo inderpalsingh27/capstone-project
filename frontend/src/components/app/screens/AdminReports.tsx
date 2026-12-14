@@ -1,80 +1,77 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { animate } from 'animejs';
-import { IconDownload, IconCheck, IconSparkle } from '@/components/icons/LineIcons';
+import { useState } from 'react';
+import { download, errorMessage } from '@/lib/api';
+import { IconDownload, IconSparkle } from '@/components/icons/LineIcons';
+import { CARD, ErrorNote, PRIMARY, SECONDARY } from '@/components/app/Status';
 
-const FIELDS = ['Composite wellbeing trend', 'Non-clinical pattern flags', 'Initiative status summary'];
+const SECTIONS = [
+  { key: 'trend', label: 'Composite wellbeing trend' },
+  { key: 'flags', label: 'Non-clinical pattern flags' },
+  { key: 'initiatives', label: 'Initiative status summary' },
+];
 
 export default function AdminReports() {
-  const [checked, setChecked] = useState<Record<string, boolean>>(
-    FIELDS.reduce((a, f) => ({ ...a, [f]: true }), {}),
-  );
-  const [status, setStatus] = useState<'idle' | 'generating' | 'ready'>('idle');
-  const cardRef = useRef<HTMLDivElement>(null);
+  const [checked, setChecked] = useState<Record<string, boolean>>({ trend: true, flags: true, initiatives: true });
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const selected = SECTIONS.filter((s) => checked[s.key]).map((s) => s.key);
 
-  useEffect(() => {
-    if (status !== 'ready') return;
-    const el = cardRef.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    animate(el, { opacity: [0, 1], translateY: [10, 0], duration: 400, ease: 'outQuad' });
-  }, [status]);
-
-  function generate() {
-    setStatus('generating');
-    setTimeout(() => setStatus('ready'), 1200);
+  async function generate(format: 'pdf' | 'csv') {
+    setBusy(true);
+    setError(null);
+    setDone(null);
+    const filename = `wellbeing-summary-${new Date().toISOString().slice(0, 10)}.${format}`;
+    try {
+      await download(`/admin/reports?format=${format}&sections=${selected.join(',')}`, filename);
+      setDone(filename);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <div className="max-w-xl rounded-[28px] border border-black/[0.06] bg-white p-7 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_16px_40px_-20px_rgba(16,24,40,0.12)]">
+    <div className={`max-w-xl ${CARD}`}>
       <h3 className="text-lg font-semibold text-ink">Quarterly wellbeing summary</h3>
       <p className="mt-1.5 text-sm text-ink-secondary">Aggregated only — minimum group size enforced before any figure appears.</p>
 
       <div className="mt-6 space-y-2.5">
-        {FIELDS.map((f) => (
-          <label key={f} className="flex items-center gap-2.5 text-sm text-ink-secondary">
+        {SECTIONS.map((s) => (
+          <label key={s.key} className="flex items-center gap-2.5 text-sm text-ink-secondary">
             <input
               type="checkbox"
-              checked={checked[f]}
-              onChange={(e) => setChecked((c) => ({ ...c, [f]: e.target.checked }))}
-              className="h-4 w-4 rounded border-black/20 text-brand-500 focus:ring-brand-500/30"
+              checked={checked[s.key]}
+              onChange={(e) => setChecked((c) => ({ ...c, [s.key]: e.target.checked }))}
+              className="h-4 w-4 rounded border-black/20 accent-brand-500"
             />
-            {f}
+            {s.label}
           </label>
         ))}
       </div>
 
-      {status === 'idle' && (
-        <button
-          onClick={generate}
-          className="mt-6 flex items-center gap-2 rounded-[12px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-600"
-        >
+      <div className="mt-6 flex flex-wrap gap-2.5">
+        <button onClick={() => generate('pdf')} disabled={busy || !selected.length} className={`flex items-center gap-2 ${PRIMARY}`}>
           <IconDownload className="h-4 w-4" />
-          Generate summary report
+          Download PDF
         </button>
-      )}
+        <button onClick={() => generate('csv')} disabled={busy || !selected.length} className={SECONDARY}>
+          Download CSV
+        </button>
+      </div>
 
-      {status === 'generating' && (
-        <div className="mt-6 flex items-center gap-2.5 text-sm text-ink-secondary">
-          <IconSparkle className="h-4 w-4 animate-pulse text-brand-600" />
-          Compiling aggregated figures…
-        </div>
-      )}
-
-      {status === 'ready' && (
-        <div ref={cardRef} className="mt-6 rounded-2xl border border-black/[0.06] bg-[#FBFBFA] p-4">
-          <div className="flex items-center gap-2.5 text-sm font-medium text-ink">
-            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-500/10 text-brand-600">
-              <IconCheck className="h-3.5 w-3.5" />
-            </span>
-            Report ready — Q4-2026-wellbeing-summary
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-ink-faint">
-            Prototype note: this demonstrates the export flow only. The production version generates a downloadable
-            PDF/CSV from the aggregation service.
+      <div className="mt-4" aria-live="polite">
+        {busy && (
+          <p className="flex items-center gap-2.5 text-sm text-ink-secondary">
+            <IconSparkle className="h-4 w-4 animate-pulse text-brand-600" />
+            Compiling aggregated figures…
           </p>
-        </div>
-      )}
+        )}
+        {done && <p className="text-sm text-ink-secondary">Downloaded {done}</p>}
+        {error && <ErrorNote message={error} />}
+      </div>
     </div>
   );
 }

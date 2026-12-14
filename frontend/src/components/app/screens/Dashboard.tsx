@@ -1,5 +1,10 @@
+'use client';
+
 import { useState } from 'react';
-import { METRICS, type Metric, type AssessmentEntry } from '@/lib/mockData';
+import { METRICS, dayLabel, localDay, streakLength, type Metric } from '@/lib/metrics';
+import type { Analysis, Assessment } from '@/lib/types';
+import { useApi } from '@/lib/useApi';
+import { ErrorNote, Loading, PRIMARY, CARD } from '@/components/app/Status';
 import { IconClipboard, IconChat, IconMoon, IconBattery, IconSmile, IconFlame, IconExpand } from '@/components/icons/LineIcons';
 import AssistantAvatar from '@/components/app/AssistantAvatar';
 import WellbeingRing from '@/components/app/WellbeingRing';
@@ -28,26 +33,46 @@ function greeting() {
   return 'Good evening';
 }
 
-export default function Dashboard({
-  history,
-  lastAnalysis,
-  onNavigate,
-  name,
-}: {
-  history: AssessmentEntry[];
-  lastAnalysis: { summary: string; tags: string[] } | null;
-  onNavigate: (s: Screen) => void;
-  name: string;
-}) {
-  const trendWindow = history.slice(-14);
+const RANGES = [14, 30, 70] as const;
+
+export default function Dashboard({ onNavigate, name }: { onNavigate: (s: Screen) => void; name: string }) {
+  const { data, error, reload } = useApi<{ history: Assessment[]; lastAnalysis: Analysis | null }>('/dashboard/me');
+  const [chartExpanded, setChartExpanded] = useState(false);
+  const [range, setRange] = useState<(typeof RANGES)[number]>(14);
+
+  if (error) return <ErrorNote message={error} onRetry={reload} />;
+  if (!data) return <Loading />;
+
+  const history = data.history.map((e) => ({ ...e, label: dayLabel(e.date) }));
+  const { lastAnalysis } = data;
+
+  if (history.length === 0) {
+    return (
+      <div className={`${CARD} py-16 text-center`}>
+        <h2 className="font-display text-2xl font-semibold text-ink">
+          {greeting()}, {name}
+        </h2>
+        <p className="mx-auto mt-2 max-w-sm text-sm text-ink-secondary">
+          Your trend will appear here after your first check-in. It takes about two minutes.
+        </p>
+        <button onClick={() => onNavigate('checkin')} className={`mt-6 ${PRIMARY}`}>
+          Start check-in
+        </button>
+      </div>
+    );
+  }
+
+  const from = new Date();
+  from.setDate(from.getDate() - range + 1);
+  const trendWindow = history.filter((e) => e.date >= localDay(from));
+  const labelEvery = Math.max(1, Math.ceil(trendWindow.length / 8));
   const recent = history.slice(-7);
   const latest = history[history.length - 1];
   const delta = latest.wellbeing - recent[0].wellbeing;
-  const streak = Math.min(history.length, 70);
-  const [chartExpanded, setChartExpanded] = useState(false);
+  const streak = streakLength(history.map((e) => e.date));
 
   return (
-    <div className="space-y-6">
+    <div className="stagger space-y-6">
       <div className="relative overflow-hidden rounded-[32px] bg-brand-900 p-7 text-white sm:p-9">
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <div className="absolute -left-24 -top-28 h-72 w-72 rounded-full bg-brand-400/25 blur-3xl" />
@@ -72,7 +97,7 @@ export default function Dashboard({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="stagger grid gap-4 sm:grid-cols-3">
         {METRICS.slice(1, 4).map((m) => {
           const Icon = METRIC_ICON[m.key];
           const spark = recent.map((e) => e.scores[m.key]);
@@ -99,7 +124,19 @@ export default function Dashboard({
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-lg font-semibold text-ink">Wellbeing trend</h3>
-              <p className="mt-1 text-xs text-ink-secondary">Last 14 days, composite score</p>
+              <p className="mt-1 text-xs text-ink-secondary">Composite score</p>
+              <div className="mt-2 flex gap-1" role="group" aria-label="Date range">
+                {RANGES.map((r) => (
+                  <button
+                    key={r}
+                    onClick={() => setRange(r)}
+                    aria-pressed={range === r}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${range === r ? 'bg-ink text-white' : 'bg-black/[0.04] text-ink-secondary'}`}
+                  >
+                    {r} days
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="flex items-center gap-2">
               <span className="rounded-full bg-brand-500/10 px-2.5 py-1 text-[11px] font-medium text-brand-600">
@@ -115,12 +152,16 @@ export default function Dashboard({
               </button>
             </div>
           </div>
-          <TrendArea
-            values={trendWindow.map((e) => e.wellbeing)}
-            labels={trendWindow.filter((_, i) => i % 2 === 0 || i === trendWindow.length - 1).map((e) => e.label.slice(0, 3))}
-            pointLabels={trendWindow.map((e) => e.label)}
-            height={176}
-          />
+          {trendWindow.length > 1 ? (
+            <TrendArea
+              values={trendWindow.map((e) => e.wellbeing)}
+              labels={trendWindow.filter((_, i) => i % labelEvery === 0).map((e) => e.label.slice(0, 3))}
+              pointLabels={trendWindow.map((e) => e.label)}
+              height={176}
+            />
+          ) : (
+            <p className="py-14 text-center text-sm text-ink-faint">A trend appears after two check-ins in this range.</p>
+          )}
         </div>
 
         <div className="rounded-[28px] bg-gradient-to-b from-brand-50/70 to-white p-7 shadow-[0_1px_2px_rgba(145,158,171,0.16),0_12px_28px_-12px_rgba(145,158,171,0.32)]">
@@ -167,7 +208,7 @@ export default function Dashboard({
 
       <div className="rounded-2xl bg-white p-6 shadow-[0_1px_2px_rgba(145,158,171,0.16),0_12px_28px_-12px_rgba(145,158,171,0.32)]">
         <h3 className="text-sm font-semibold text-ink">Recent check-ins</h3>
-        <ul className="mt-3 divide-y divide-black/[0.05]">
+        <ul className="stagger mt-3 divide-y divide-black/[0.05]">
           {history
             .slice(-5)
             .reverse()
@@ -188,13 +229,17 @@ export default function Dashboard({
       </div>
 
       <Modal open={chartExpanded} onClose={() => setChartExpanded(false)} title="Wellbeing trend">
-        <p className="mb-5 mt-1 text-xs text-ink-secondary">Last 14 days, composite score</p>
-        <TrendArea
-          values={trendWindow.map((e) => e.wellbeing)}
-          labels={trendWindow.map((e) => e.label.slice(0, 3))}
-          pointLabels={trendWindow.map((e) => e.label)}
-          height={320}
-        />
+        <p className="mb-5 mt-1 text-xs text-ink-secondary">Last {range} days, composite score</p>
+        {trendWindow.length > 1 ? (
+          <TrendArea
+            values={trendWindow.map((e) => e.wellbeing)}
+            labels={trendWindow.filter((_, i) => i % labelEvery === 0).map((e) => e.label.slice(0, 3))}
+            pointLabels={trendWindow.map((e) => e.label)}
+            height={320}
+          />
+        ) : (
+          <p className="py-20 text-center text-sm text-ink-faint">A trend appears after two check-ins in this range.</p>
+        )}
       </Modal>
     </div>
   );

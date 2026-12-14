@@ -1,10 +1,14 @@
 const { Router } = require('express');
+const c = require('../controllers/users.controller');
+const requireAuth = require('../middleware/auth.middleware');
+const requireRole = require('../middleware/role.middleware');
+const h = require('../utils/asyncHandler');
 
 const router = Router();
+router.use(requireAuth);
 
-// TODO: implement users endpoints
-router.get('/', (_req, res) => {
-  res.json({ module: 'users', status: 'not implemented yet' });
-});
+router.get('/me', h(c.me));
+router.put('/me', h(c.updateMe));
+router.delete('/me', requireRole('personnel'), h(c.deleteMe));
 
 module.exports = router;

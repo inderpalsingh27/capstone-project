@@ -2,18 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { animate } from 'animejs';
-import {
-  METRICS,
-  FOLLOW_UP_REASONS,
-  type Metric,
-  type FollowUpDetail,
-  type VoiceTone,
-  analyzeEntry,
-  analyzeVoiceTone,
-  type AssessmentEntry,
-} from '@/lib/mockData';
+import { METRICS, FOLLOW_UP_REASONS, localDay, type Metric } from '@/lib/metrics';
+import type { Analysis, Assessment, CheckInPayload, FollowUpDetail, VoiceTone } from '@/lib/types';
+import { api, errorMessage, uploadAudio } from '@/lib/api';
 import { IconCheck, IconMic, IconStop } from '@/components/icons/LineIcons';
 import AssistantAvatar from '@/components/app/AssistantAvatar';
+import { ErrorNote } from '@/components/app/Status';
+import HeartbeatLoader from '@/components/motion/HeartbeatLoader';
+import PulseTrace from '@/components/motion/PulseTrace';
 
 function reducedMotion() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,7 +50,7 @@ function ScorePicker({ value, onChange }: { value: number; onChange: (v: number)
 
 function FollowUpPrompt({ detail, onChange }: { detail: FollowUpDetail; onChange: (next: FollowUpDetail) => void }) {
   return (
-    <div className="mt-5 rounded-[14px] bg-black/[0.03] p-4">
+    <div className="anim-rise mt-5 rounded-[14px] bg-black/[0.03] p-4">
       <p className="text-xs font-medium text-ink-secondary">What&apos;s contributing to this? (optional)</p>
       <div className="mt-2.5 flex flex-wrap gap-2">
         {FOLLOW_UP_REASONS.map((r) => {
@@ -83,6 +79,8 @@ function FollowUpPrompt({ detail, onChange }: { detail: FollowUpDetail; onChange
       <textarea
         value={detail.note}
         onChange={(e) => onChange({ ...detail, note: e.target.value })}
+        maxLength={500}
+        aria-label="Anything else you'd like to add"
         placeholder="Anything else you'd like to add…"
         rows={2}
         className="mt-3 w-full resize-none rounded-[10px] border border-black/[0.08] bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-faint focus:border-brand-500 focus:outline-none"
@@ -131,15 +129,7 @@ function MicButton({ status, onToggle }: { status: VoiceStatus; onToggle: () => 
   );
 }
 
-export default function CheckIn({
-  onComplete,
-}: {
-  onComplete: (entry: {
-    scores: Record<Metric, number>;
-    details: Partial<Record<Metric, FollowUpDetail>>;
-    voiceTone: VoiceTone | null;
-  }) => void;
-}) {
+export default function CheckIn({ onDone }: { onDone: () => void }) {
   const [scores, setScores] = useState<Record<Metric, number>>(
     METRICS.reduce((acc, m) => ({ ...acc, [m.key]: 3 }), {} as Record<Metric, number>),
   );
@@ -147,9 +137,9 @@ export default function CheckIn({
   const [step, setStep] = useState(0);
   const totalSteps = METRICS.length + 2; // questions + voice step + review step
   const [status, setStatus] = useState<'form' | 'analyzing' | 'result'>('form');
-  const [result, setResult] = useState<{ summary: string; tags: string[] } | null>(null);
+  const [result, setResult] = useState<Analysis | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
-  const spinRef = useRef<HTMLDivElement>(null);
   const stepRef = useRef<HTMLDivElement>(null);
 
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>('idle');
@@ -159,6 +149,7 @@ export default function CheckIn({
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const blobRef = useRef<Blob | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -191,7 +182,8 @@ export default function CheckIn({
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
       recorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' });
+        blobRef.current = blob;
         setAudioURL(URL.createObjectURL(blob));
         streamRef.current?.getTracks().forEach((t) => t.stop());
         streamRef.current = null;
@@ -213,13 +205,23 @@ export default function CheckIn({
     setVoiceStatus('recorded');
   }
 
-  function analyzeVoice() {
+  async function analyzeVoice() {
+    if (!blobRef.current) return;
+    setVoiceError(null);
     setVoiceStatus('analyzing');
-    setTimeout(() => {
-      setVoiceTone(analyzeVoiceTone());
+    try {
+      const tone = await uploadAudio<VoiceTone>('/ai/voice-tone', blobRef.current);
+      setVoiceTone(tone);
       setVoiceStatus('done');
-    }, 1300);
+    } catch (err) {
+      setVoiceError(errorMessage(err));
+      setVoiceStatus('recorded');
+    }
   }
+
+  useEffect(() => {
+    if (voiceStatus === 'recording' && voiceDuration >= 60) stopRecording();
+  });
 
   function resetVoice() {
     if (audioURL) URL.revokeObjectURL(audioURL);
@@ -230,29 +232,27 @@ export default function CheckIn({
     setVoiceStatus('idle');
   }
 
-  useEffect(() => {
-    if (status !== 'analyzing') return;
-    const el = spinRef.current;
-    let anim: ReturnType<typeof animate> | undefined;
-    if (el && !reducedMotion()) {
-      anim = animate(el, { rotate: '1turn', duration: 900, loop: true, ease: 'linear' });
-    }
-    const timeout = setTimeout(() => {
-      const fakeEntry: AssessmentEntry = {
-        id: 'draft',
-        date: new Date().toISOString().slice(0, 10),
-        label: 'Today',
-        scores,
-        wellbeing: 0,
-      };
-      setResult(analyzeEntry(fakeEntry, details, voiceTone));
-      setStatus('result');
-    }, 1600);
-    return () => {
-      clearTimeout(timeout);
-      anim?.revert();
+  async function submit() {
+    setSubmitError(null);
+    setStatus('analyzing');
+    const payload: CheckInPayload = {
+      date: localDay(),
+      scores,
+      // Only send follow-ups for readings that are still concerning.
+      details: Object.fromEntries(
+        METRICS.filter((m) => details[m.key] && isConcerning(scores[m.key], m.invert)).map((m) => [m.key, details[m.key]]),
+      ),
+      voiceTone: voiceTone?.label ?? null,
     };
-  }, [status, scores, details, voiceTone]);
+    try {
+      const { assessment } = await api<{ assessment: Assessment }>('/assessments', 'POST', payload);
+      setResult(assessment.analysis);
+      setStatus('result');
+    } catch (err) {
+      setSubmitError(errorMessage(err));
+      setStatus('form');
+    }
+  }
 
   useEffect(() => {
     if (status !== 'result') return;
@@ -263,13 +263,10 @@ export default function CheckIn({
 
   if (status === 'analyzing') {
     return (
-      <div className="flex flex-col items-center justify-center rounded-[28px] border border-black/[0.06] bg-white py-24 text-center shadow-sm">
-        <div ref={spinRef}>
-          <AssistantAvatar size="h-14 w-14" />
-        </div>
-        <p className="mt-5 text-sm font-medium text-ink">Analyzing your check-in…</p>
-        <p className="mt-1.5 max-w-xs text-xs text-ink-faint">
-          Minimal fields sent to the AI provider. No diagnosis is generated.
+      <div className="flex flex-col items-center justify-center rounded-[28px] border border-black/[0.06] bg-white py-20 text-center shadow-sm">
+        <HeartbeatLoader size="lg" messages={['Saving your check-in…', 'Reading your scores…', 'Writing your observation…']} />
+        <p className="mt-4 max-w-xs text-xs text-ink-faint">
+          Only your scores, reasons and notes are sent to the AI provider. No diagnosis is generated.
         </p>
       </div>
     );
@@ -282,10 +279,10 @@ export default function CheckIn({
         className="mx-auto max-w-xl rounded-[28px] border border-black/[0.06] bg-white p-8 shadow-[0_1px_2px_rgba(16,24,40,0.04),0_16px_40px_-20px_rgba(16,24,40,0.12)] sm:p-10"
       >
         <AssistantAvatar size="h-11 w-11" />
-        <h3 className="mt-5 text-lg font-semibold text-ink">Non-clinical observation</h3>
+        <h3 className="mt-5 text-lg font-semibold text-ink">{result.crisis ? 'Please reach out to someone' : 'Non-clinical observation'}</h3>
         <p className="mt-2.5 text-sm leading-relaxed text-ink-secondary">{result.summary}</p>
         {result.tags.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="stagger mt-4 flex flex-wrap gap-2">
             {result.tags.map((t) => (
               <span key={t} className="rounded-full bg-black/[0.04] px-3 py-1 text-xs font-medium text-ink-secondary">
                 {t}
@@ -295,7 +292,7 @@ export default function CheckIn({
         )}
         <div className="mt-6 flex gap-3">
           <button
-            onClick={() => onComplete({ scores, details, voiceTone })}
+            onClick={onDone}
             className="flex items-center gap-2 rounded-[12px] bg-brand-500 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-brand-600"
           >
             <IconCheck className="h-4 w-4" />
@@ -363,7 +360,7 @@ export default function CheckIn({
           <div className="text-center">
             <h3 className="font-display text-2xl font-semibold text-ink">Add a voice note</h3>
             <p className="mx-auto mt-2 max-w-sm text-sm text-ink-secondary">
-              A short recording of how you sound today — tone only, never a transcript. Completely optional.
+              Up to 60 seconds, completely optional. The clip is processed by our AI provider to suggest a tone from what you say; neither the audio nor a transcript is stored.
             </p>
             <div className="mt-8 flex flex-col items-center">
               <MicButton status={voiceStatus} onToggle={voiceStatus === 'recording' ? stopRecording : startRecording} />
@@ -388,8 +385,13 @@ export default function CheckIn({
                         Analyze tone
                       </button>
                     )}
-                    {voiceStatus === 'analyzing' && <span className="text-xs text-ink-faint">Analyzing tone…</span>}
-                    {voiceStatus === 'done' && voiceTone && (
+                    {voiceStatus === 'analyzing' && (
+                      <span role="status" className="flex items-center gap-2 text-xs text-ink-faint">
+                        <PulseTrace className="h-5 w-12 text-brand-500" duration={1} />
+                        Listening to the tone…
+                      </span>
+                    )}
+                    {voiceStatus === 'done' && voiceTone?.label && (
                       <span className="rounded-full bg-black/[0.04] px-3 py-1 text-xs font-medium text-ink-secondary">
                         {voiceTone.label}
                       </span>
@@ -404,6 +406,11 @@ export default function CheckIn({
                   </div>
                 </div>
               )}
+
+              {voiceStatus === 'recorded' && voiceError && <p className="mt-3 text-xs text-red-600">{voiceError}</p>}
+              {voiceStatus === 'done' && voiceTone && !voiceTone.label && (
+                <p role="alert" className="mt-3 max-w-sm text-sm text-ink-secondary">{voiceTone.note}</p>
+              )}
             </div>
           </div>
         )}
@@ -412,16 +419,16 @@ export default function CheckIn({
           <div className="text-center">
             <h3 className="font-display text-2xl font-semibold text-ink">Ready to submit</h3>
             <p className="mx-auto mt-2 max-w-sm text-sm text-ink-secondary">
-              {METRICS.length} questions answered{voiceTone ? ' and a voice note added' : ''}. Take a look before you
+              {METRICS.length} questions answered{voiceTone?.label ? ' and a voice note added' : ''}. Take a look before you
               send it.
             </p>
-            <div className="mt-7 flex flex-wrap justify-center gap-2">
+            <div className="stagger mt-7 flex flex-wrap justify-center gap-2">
               {METRICS.map((m) => (
                 <span key={m.key} className="rounded-full bg-black/[0.04] px-3 py-1 text-xs font-medium text-ink-secondary">
                   {m.label} · {scores[m.key]}/5
                 </span>
               ))}
-              {voiceTone && (
+              {voiceTone?.label && (
                 <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-medium text-brand-600">
                   Voice · {voiceTone.label}
                 </span>
@@ -430,6 +437,8 @@ export default function CheckIn({
           </div>
         )}
       </div>
+
+      {submitError && <div className="mt-6"><ErrorNote message={submitError} /></div>}
 
       <div className="mt-10 flex items-center justify-between">
         <button
@@ -444,7 +453,7 @@ export default function CheckIn({
         {isReviewStep ? (
           <button
             type="button"
-            onClick={() => setStatus('analyzing')}
+            onClick={submit}
             className="rounded-[12px] bg-brand-500 px-6 py-3 text-sm font-medium text-white transition hover:bg-brand-600"
           >
             Submit check-in

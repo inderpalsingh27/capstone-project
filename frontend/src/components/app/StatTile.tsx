@@ -47,7 +47,7 @@ export default function StatTile({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl bg-gradient-to-br p-5 shadow-[0_1px_2px_rgba(145,158,171,0.16),0_10px_22px_-10px_rgba(145,158,171,0.32)] transition-shadow duration-200 hover:shadow-[0_2px_4px_rgba(145,158,171,0.2),0_16px_32px_-12px_rgba(145,158,171,0.4)] ${t.tint}`}
+      className={`lift relative overflow-hidden rounded-2xl bg-gradient-to-br p-5 shadow-[0_1px_2px_rgba(145,158,171,0.16),0_10px_22px_-10px_rgba(145,158,171,0.32)] transition-shadow duration-200 hover:shadow-[0_2px_4px_rgba(145,158,171,0.2),0_16px_32px_-12px_rgba(145,158,171,0.4)] ${t.tint}`}
     >
       <div aria-hidden className={`pointer-events-none absolute -bottom-10 -left-10 h-32 w-32 rounded-full blur-2xl ${t.blob}`} />
 

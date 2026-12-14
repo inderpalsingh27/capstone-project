@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={quicksand.variable}>
-      <body className="bg-[#F9F9F9] font-sans text-ink antialiased">{children}</body>
+      <body suppressHydrationWarning className="bg-[#F9F9F9] font-sans text-ink antialiased">{children}</body>
     </html>
   );
 }

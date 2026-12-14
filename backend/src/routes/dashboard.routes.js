@@ -1,10 +1,12 @@
 const { Router } = require('express');
+const c = require('../controllers/dashboard.controller');
+const requireAuth = require('../middleware/auth.middleware');
+const requireRole = require('../middleware/role.middleware');
+const h = require('../utils/asyncHandler');
 
 const router = Router();
+router.use(requireAuth, requireRole('personnel'));
 
-// TODO: implement dashboard endpoints
-router.get('/', (_req, res) => {
-  res.json({ module: 'dashboard', status: 'not implemented yet' });
-});
+router.get('/me', h(c.me));
 
 module.exports = router;

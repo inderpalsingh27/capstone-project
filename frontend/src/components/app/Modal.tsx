@@ -30,12 +30,12 @@ export default function Modal({
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-5">
-      <div className="absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={onClose} aria-hidden />
+      <div className="anim-fade absolute inset-0 bg-ink/40 backdrop-blur-sm" onClick={onClose} aria-hidden />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative w-full max-w-2xl rounded-[28px] border border-black/[0.06] bg-white p-7 shadow-[0_24px_60px_-20px_rgba(16,24,40,0.35)]"
+        className="anim-pop relative max-h-full w-full max-w-2xl overflow-y-auto rounded-[28px] border border-black/[0.06] bg-white p-7 shadow-[0_24px_60px_-20px_rgba(16,24,40,0.35)]"
       >
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-semibold text-ink">{title}</h3>

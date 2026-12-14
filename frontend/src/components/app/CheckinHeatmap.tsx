@@ -1,7 +1,8 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import type { AssessmentEntry } from '@/lib/mockData';
+import { localDay } from '@/lib/metrics';
+import type { Assessment } from '@/lib/types';
 
 const DAY_ROWS = ['Sun', 'Tue', 'Thu', 'Sat'];
 
@@ -21,7 +22,7 @@ function formatDate(iso: string) {
 
 type HoverInfo = { x: number; y: number; date: string; score?: number };
 
-export default function CheckinHeatmap({ history, weeks = 10 }: { history: AssessmentEntry[]; weeks?: number }) {
+export default function CheckinHeatmap({ history, weeks = 10 }: { history: Pick<Assessment, 'date' | 'wellbeing'>[]; weeks?: number }) {
   const byDate = new Map(history.map((e) => [e.date, e.wellbeing]));
   const today = new Date();
   const totalDays = weeks * 7;
@@ -34,7 +35,7 @@ export default function CheckinHeatmap({ history, weeks = 10 }: { history: Asses
   for (let i = 0; i < totalDays; i++) {
     const d = new Date(start);
     d.setDate(d.getDate() + i);
-    const iso = d.toISOString().slice(0, 10);
+    const iso = localDay(d);
     cells.push({ date: iso, score: byDate.get(iso) });
   }
   while (cells.length % 7 !== 0) cells.push({ date: `pad-end-${cells.length}` });

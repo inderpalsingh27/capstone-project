@@ -1,4 +1,6 @@
 import { PERSONNEL_NAV, ADMIN_NAV, type Role, type Screen } from './nav';
+import { motion } from 'framer-motion';
+import { SPRING } from '@/components/motion/tokens';
 import Logomark from '@/components/icons/Logomark';
 
 export default function Sidebar({
@@ -47,11 +49,12 @@ export default function Sidebar({
               key={key}
               onClick={() => onNavigate(key)}
               title={collapsed ? label : undefined}
-              className={`flex items-center gap-3 rounded-[12px] text-left text-sm font-medium transition-colors duration-150 ${
+              className={`relative flex items-center gap-3 rounded-[12px] text-left text-sm font-medium transition-colors duration-150 ${
                 collapsed ? 'h-10 w-10 justify-center' : 'px-3.5 py-2.5'
-              } ${active ? 'bg-brand-500/10 text-brand-600' : 'text-ink-secondary hover:bg-black/[0.03] hover:text-ink'}`}
+              } ${active ? 'text-brand-600' : 'text-ink-secondary hover:bg-black/[0.03] hover:text-ink'}`}
             >
-              <Icon className="h-[18px] w-[18px] flex-none" />
+              {active && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-[12px] bg-brand-500/10" transition={SPRING} />}
+              <Icon className={`h-[18px] w-[18px] flex-none transition-transform duration-200 ${active ? 'scale-110' : ''}`} />
               {!collapsed && <span className="whitespace-nowrap">{label}</span>}
             </button>
           );

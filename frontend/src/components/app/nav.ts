@@ -15,6 +15,7 @@ export type Screen =
   | 'checkin'
   | 'assistant'
   | 'resources'
+  | 'profile'
   | 'admin-overview'
   | 'admin-initiatives'
   | 'admin-reports';
@@ -37,6 +38,7 @@ export const SCREEN_TITLES: Record<Screen, { title: string; subtitle: string }> 
   checkin: { title: 'Check-in', subtitle: 'A short, voluntary wellness reflection' },
   assistant: { title: 'Wellness assistant', subtitle: 'Non-clinical, grounded support' },
   resources: { title: 'Resources', subtitle: 'Welfare initiatives available to you' },
+  profile: { title: 'Profile', subtitle: 'Your details and privacy choices' },
   'admin-overview': { title: 'Overview', subtitle: 'Aggregated, privacy-conscious patterns' },
   'admin-initiatives': { title: 'Initiatives', subtitle: 'Manage welfare programs' },
   'admin-reports': { title: 'Reports', subtitle: 'Export summary reports for leadership' },
